@@ -41,6 +41,21 @@ final class LibraryCategoriesStore {
         save()
     }
 
+    /// Saves an editor's changes on top of what was saved since it opened
+    /// from `baseOrder` and `baseHidden` (another window on iPad may have
+    /// saved meanwhile). Only the categories it showed or hid change, and
+    /// the order changes only if it reordered.
+    func update(
+        order newOrder: [LibraryCategory],
+        hidden newHidden: Set<LibraryCategory>,
+        editedFrom baseOrder: [LibraryCategory],
+        hidden baseHidden: Set<LibraryCategory>
+    ) {
+        let toggled = newHidden.symmetricDifference(baseHidden)
+        let mergedHidden = hidden.subtracting(toggled).union(newHidden.intersection(toggled))
+        update(order: newOrder == baseOrder ? order : newOrder, hidden: mergedHidden)
+    }
+
     /// Drops unknown and repeated raw values (a case removed in a later
     /// release, a hand-edited default), then appends every category the
     /// stored order doesn't mention, shown even if `hidden` names it.

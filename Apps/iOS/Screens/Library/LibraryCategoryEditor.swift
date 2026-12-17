@@ -7,17 +7,22 @@ import SwiftUI
 /// `onMove`, as in `PlaylistEditView` — so autoscroll, the lift and drop and
 /// VoiceOver's reorder actions come for free. The checkmarks are toggles
 /// (`LibraryCategoryToggleStyle` says why they aren't the list's selection).
-/// The edits are a draft until Done, which saves them in one step.
+/// The edits are a draft until Done, which saves only what changed in it, so a
+/// second window's save made meanwhile isn't overwritten.
 struct LibraryCategoryEditor: View {
     let onDone: () -> Void
 
     private let store = LibraryCategoriesStore.shared
     @Environment(\.appReduceMotion) private var reduceMotion
     @State private var drafts: [LibraryCategoryDraft]
+    private let baseOrder: [LibraryCategory]
+    private let baseHidden: Set<LibraryCategory>
 
     init(onDone: @escaping () -> Void) {
         self.onDone = onDone
         let store = LibraryCategoriesStore.shared
+        baseOrder = store.order
+        baseHidden = store.hidden
         _drafts = State(initialValue: store.order.map {
             LibraryCategoryDraft(category: $0, isShown: !store.hidden.contains($0))
         })
@@ -55,7 +60,9 @@ struct LibraryCategoryEditor: View {
         AppHaptic.commit.play()
         store.update(
             order: drafts.map(\.category),
-            hidden: Set(drafts.filter { !$0.isShown }.map(\.category))
+            hidden: Set(drafts.filter { !$0.isShown }.map(\.category)),
+            editedFrom: baseOrder,
+            hidden: baseHidden
         )
         onDone()
     }

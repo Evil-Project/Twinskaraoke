@@ -44,6 +44,7 @@ final class LibraryEditUITests: XCTestCase {
         app.buttons["LibraryEdit.done"].tap()
         XCTAssertTrue(playlistsLink.waitForExistence(timeout: 5), "Expected Library back after Done.")
         XCTAssertFalse(app.buttons["Artists"].exists, "Expected hidden Artists to leave Library.")
+        XCTAssertTrue(songsLink.waitForExistence(timeout: 5), "Expected Songs still in Library.")
         XCTAssertLessThan(songsLink.frame.minY, playlistsLink.frame.minY, "Expected the new order kept.")
         capture("Library after editing", in: app)
 
