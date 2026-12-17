@@ -258,47 +258,11 @@ struct LibraryView: View {
     }
 
     private var libraryPrimaryLinksContent: some View {
-        VStack(spacing: 0) {
-            libraryLink(icon: "music.note.list", title: String(localized: "Playlists")) {
-                PlaylistsGridScreen(viewModel: viewModel, zoomNamespace: zoomNamespace)
-            }
-            libraryLink(icon: "list.bullet.rectangle", title: String(localized: "Karaoke Setlists")) { SetlistsView() }
-            libraryLink(icon: "music.mic", title: String(localized: "Artists")) { ArtistsView() }
-            libraryLink(icon: "music.note", title: String(localized: "Songs")) { LibrarySongsView() }
-            libraryLink(icon: "arrow.down.circle", title: String(localized: "Downloaded")) {
-                DownloadedSongsView()
-            }
-            libraryLink(icon: "arrow.up.circle", title: String(localized: "Uploaded")) { UploadedSongsView() }
-            libraryLink(icon: "paintpalette", title: String(localized: "Art Gallery")) { ArtGalleryView() }
-            libraryLink(icon: "play.rectangle", title: String(localized: "Video Gallery")) { VideoGalleryView() }
-            libraryLink(icon: "shuffle", title: String(localized: "Random Songs"), showsDivider: false) {
-                RandomSongsView()
-            }
-        }
-    }
-
-    /// The destination is a closure, built on push: each screen behind these
-    /// links owns a `@State` view model, and building all eight on every
-    /// Library update allocated and discarded eight models each time.
-    @ViewBuilder
-    private func libraryLink(
-        icon: String,
-        title: String,
-        subtitle: String? = nil,
-        showsDivider: Bool = true,
-        @ViewBuilder destination: @escaping () -> some View
-    ) -> some View {
-        NavigationLink {
-            DeferredView(destination)
-        } label: {
-            LibraryRow(icon: icon, color: .appAccent, title: title, subtitle: subtitle)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableButtonStyle(scale: 0.985, dim: 0.78, haptic: .selection))
-
-        if showsDivider {
-            LibraryLinkSeparator()
-        }
+        LibraryCategoryLinks(
+            categories: LibraryCategory.allCases,
+            viewModel: viewModel,
+            zoomNamespace: zoomNamespace
+        )
     }
 
     /// Fire-and-forget variant for the toolbar button, which has no way to show
@@ -336,15 +300,6 @@ private struct LibraryToolbarActions: View {
                 Label("Refresh Library", systemImage: "arrow.clockwise")
             }
         }
-    }
-}
-
-private struct LibraryLinkSeparator: View {
-    var body: some View {
-        Rectangle()
-            .fill(Color.appDivider)
-            .frame(height: 0.5)
-            .padding(.leading, 44)
     }
 }
 
