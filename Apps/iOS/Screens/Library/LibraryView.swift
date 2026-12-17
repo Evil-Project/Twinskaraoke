@@ -206,7 +206,9 @@ struct LibraryView: View {
                         .padding(.horizontal, AM.Spacing.screenMargin)
                         .transition(.opacity)
                 }
-                libraryPrimaryLinks
+                if !categoriesStore.visibleCategories.isEmpty {
+                    libraryPrimaryLinks
+                }
             }
             .animation(pinAnimation, value: pinned.isEmpty)
 
@@ -226,25 +228,29 @@ struct LibraryView: View {
             }
 
             HStack(alignment: .top, spacing: AM.Spacing.xxl) {
-                VStack(alignment: .leading, spacing: AM.Spacing.xxl) {
-                    if !pinned.isEmpty {
-                        LibraryOverviewGroup(title: String(localized: "Pinned")) {
-                            LibraryPinnedPlaylists(playlists: pinned, zoomNamespace: zoomNamespace)
+                // With nothing pinned and every category hidden, the column
+                // goes, so Recently Added doesn't sit beside an empty gap.
+                if !pinned.isEmpty || !categoriesStore.visibleCategories.isEmpty {
+                    VStack(alignment: .leading, spacing: AM.Spacing.xxl) {
+                        if !pinned.isEmpty {
+                            LibraryOverviewGroup(title: String(localized: "Pinned")) {
+                                LibraryPinnedPlaylists(playlists: pinned, zoomNamespace: zoomNamespace)
+                            }
+                            .transition(.opacity)
                         }
-                        .transition(.opacity)
-                    }
-                    if !categoriesStore.visibleCategories.isEmpty {
-                        LibraryOverviewGroup(title: String(localized: "Library")) {
-                            libraryPrimaryLinksContent
+                        if !categoriesStore.visibleCategories.isEmpty {
+                            LibraryOverviewGroup(title: String(localized: "Library")) {
+                                libraryPrimaryLinksContent
+                            }
                         }
                     }
+                    .animation(pinAnimation, value: pinned.isEmpty)
+                    .frame(
+                        minWidth: AM.Layout.wideInspectorWidth,
+                        idealWidth: AM.Layout.wideInspectorWidth,
+                        maxWidth: 400
+                    )
                 }
-                .animation(pinAnimation, value: pinned.isEmpty)
-                .frame(
-                    minWidth: AM.Layout.wideInspectorWidth,
-                    idealWidth: AM.Layout.wideInspectorWidth,
-                    maxWidth: 400
-                )
 
                 if !recentlyAddedSongs.isEmpty {
                     RecentlyAddedSection(songs: recentlyAddedSongs, horizontalPadding: 0, headerHorizontalPadding: 0)
