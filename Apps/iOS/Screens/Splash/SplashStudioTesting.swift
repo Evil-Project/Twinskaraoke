@@ -28,7 +28,8 @@ enum SplashStudioTestingFixtures {
             watchVersion: "1.1.0",
             watchOS: [.init(id: "watch-offline", headline: "Play saved songs offline.", details: "Start a downloaded song on Apple Watch.")],
             iOS: [.init(id: "bandle", headline: "Play the daily Bandle challenge.",
-                        details: "Find it on the Home screen.\nSee the song reveal after the round.")]
+                        details: "Find it on the Home screen.\nSee the song reveal after the round."),
+                 .init(id: "lyrics", headline: "Follow along with live lyrics.")]
         )
         var website = SplashSlide()
         website.id = "ui-test-website"
