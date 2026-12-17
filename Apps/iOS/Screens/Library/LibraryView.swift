@@ -58,6 +58,7 @@ struct LibraryView: View {
     @Environment(\.appReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var showCreateSheet = false
+    @State private var isEditingCategories = false
     @State private var path = NavigationPath()
     @State private var favoritesRefreshTask: Task<Void, Never>?
     @AppStorage(AppLanguage.storageKey) private var languageMode: String = AppLanguage.system.rawValue
@@ -71,43 +72,58 @@ struct LibraryView: View {
         let pinned = pinnedPlaylists
         NavigationStack(path: $path) {
             GeometryReader { proxy in
-                ScrollView {
-                    VStack(spacing: AM.Spacing.s) {
-                        if let message = viewModel.errorMessage ?? viewModel.favoritesErrorMessage {
-                            LibraryLoadNotice(message: message)
+                if isEditingCategories {
+                    // Replaces the whole overview, as Apple Music's Library
+                    // edit does: pins and Recently Added can't be edited here.
+                    LibraryCategoryEditor(onDone: endEditingCategories)
+                        .musicScreenBackground()
+                        .transition(.opacity)
+                } else {
+                    ScrollView {
+                        VStack(spacing: AM.Spacing.s) {
+                            if let message = viewModel.errorMessage ?? viewModel.favoritesErrorMessage {
+                                LibraryLoadNotice(message: message)
+                            }
+                            libraryOverview(recentlyAddedSongs: recentlyAddedSongs, pinned: pinned, availableWidth: proxy.size.width)
                         }
-                        libraryOverview(recentlyAddedSongs: recentlyAddedSongs, pinned: pinned, availableWidth: proxy.size.width)
+                        .padding(.top, AM.Spacing.s)
+                        .padding(.bottom, AM.Spacing.l)
                     }
-                    .padding(.top, AM.Spacing.s)
-                    .padding(.bottom, AM.Spacing.l)
+                    .scrollIndicators(.hidden)
+                    .smoothScrolling()
+                    .musicScreenBackground()
+                    // On the scroll view, not the stack, so the editor's list
+                    // doesn't pull to refresh. `refreshLibraryAndWait()` plays
+                    // the trigger tick itself.
+                    .refreshable {
+                        await refreshLibraryAndWait()
+                    }
+                    .transition(.opacity)
                 }
-                .scrollIndicators(.hidden)
-                .smoothScrolling()
-                .musicScreenBackground()
             }
             .navigationTitle("Library")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    LibraryToolbarActions(
-                        compact: usesCompactToolbar,
-                        onCreatePlaylist: {
-                            AppHaptic.selection.play()
-                            showCreateSheet = true
-                        },
-                        onRefresh: refreshLibrary
-                    )
-                }
+                // The editor brings its own Done button.
+                if !isEditingCategories {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        LibraryToolbarActions(
+                            compact: usesCompactToolbar,
+                            onCreatePlaylist: {
+                                AppHaptic.selection.play()
+                                showCreateSheet = true
+                            },
+                            onEdit: beginEditingCategories,
+                            onRefresh: refreshLibrary
+                        )
+                    }
 
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
 
-                ToolbarItem(placement: .topBarTrailing) {
-                    AccountToolbarButton()
+                    ToolbarItem(placement: .topBarTrailing) {
+                        AccountToolbarButton()
+                    }
                 }
-            }
-            // `refreshLibraryAndWait()` plays the trigger tick itself.
-            .refreshable {
-                await refreshLibraryAndWait()
             }
             .navigationDestination(for: Playlist.self) { playlist in
                 PlaylistDetailView(playlist: playlist)
@@ -268,6 +284,19 @@ struct LibraryView: View {
         )
     }
 
+    private func beginEditingCategories() {
+        AppHaptic.selection.play()
+        withOptionalAnimation(reduceMotion ? AppMotion.crossFade : AppMotion.standard) {
+            isEditingCategories = true
+        }
+    }
+
+    private func endEditingCategories() {
+        withOptionalAnimation(reduceMotion ? AppMotion.crossFade : AppMotion.standard) {
+            isEditingCategories = false
+        }
+    }
+
     /// Fire-and-forget variant for the toolbar button, which has no way to show
     /// progress and so has nothing to wait on.
     private func refreshLibrary() {
@@ -292,6 +321,7 @@ struct LibraryView: View {
 private struct LibraryToolbarActions: View {
     var compact = false
     let onCreatePlaylist: () -> Void
+    let onEdit: () -> Void
     let onRefresh: () -> Void
 
     var body: some View {
@@ -299,6 +329,10 @@ private struct LibraryToolbarActions: View {
             Button(action: onCreatePlaylist) {
                 Label("New Playlist", systemImage: "text.badge.plus")
             }
+            Button(action: onEdit) {
+                Label("Edit", systemImage: "pencil")
+            }
+            .accessibilityIdentifier("Library.edit")
             Button(action: onRefresh) {
                 Label("Refresh Library", systemImage: "arrow.clockwise")
             }
