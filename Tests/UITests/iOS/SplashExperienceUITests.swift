@@ -84,43 +84,47 @@ import XCTest
         return app
     }
 
-    /// Regression: folded notes showed only the first headline of each section.
-    func testFoldedReleaseNotesShowEveryHeadline() {
+    /// A numbered headline, which VoiceOver reads together with its number.
+    private func headline(_ text: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// Regression: condensed notes showed only the first headline of each section.
+    func testCondensedReleaseNotesShowEveryHeadline() {
         let app = launchWebsiteWalkthrough()
-        // Entries with details are disclosure buttons; one without is plain text.
-        XCTAssertTrue(app.buttons["Play saved songs offline."].exists)
-        XCTAssertTrue(app.buttons["Play the daily Bandle challenge."].exists)
-        XCTAssertTrue(app.staticTexts["Follow along with live lyrics."].exists)
-        XCTAssertFalse(app.buttons["Splash.Changelog.Entry.lyrics"].exists)
+        XCTAssertEqual(app.buttons["Splash.Changelog.Toggle"].label, "Show full changelog")
+        XCTAssertTrue(headline("Play saved songs offline.", in: app).exists)
+        XCTAssertTrue(headline("Play the daily Bandle challenge.", in: app).exists)
+        XCTAssertTrue(headline("Follow along with live lyrics.", in: app).exists)
         XCTAssertFalse(app.staticTexts["Find it on the Home screen."].exists)
         XCTAssertFalse(app.staticTexts["Start a downloaded song on Apple Watch."].exists)
     }
 
     func testReleaseNotesExpandCollapseAndWebsiteCompletes() {
         let app = launchWebsiteWalkthrough()
-        let watch = app.buttons["Splash.Changelog.Entry.watch-offline"]
-        let bandle = app.buttons["Splash.Changelog.Entry.bandle"]
-        XCTAssertFalse(app.buttons["Splash.Changelog.Toggle"].exists)
-        XCTAssertEqual(bandle.value as? String, "Collapsed")
-        capture("Condensed release notes", in: app)
-        bandle.tap()
-        XCTAssertEqual(bandle.value as? String, "Expanded")
-        XCTAssertTrue(app.staticTexts["Find it on the Home screen."].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.staticTexts["See the song reveal after the round."].exists)
-        // Opening one entry leaves the others folded, and its details sit
-        // between its headline and the next entry.
-        XCTAssertEqual(watch.value as? String, "Collapsed")
+        let toggle = app.buttons["Splash.Changelog.Toggle"]
+        XCTAssertEqual(app.buttons.matching(identifier: "Splash.Changelog.Toggle").count, 1)
+        XCTAssertEqual(toggle.label, "Show full changelog")
+        XCTAssertTrue(headline("Play saved songs offline.", in: app).exists)
         XCTAssertFalse(app.staticTexts["Start a downloaded song on Apple Watch."].exists)
-        XCTAssertGreaterThanOrEqual(app.staticTexts["Find it on the Home screen."].frame.minY, bandle.frame.maxY)
+        capture("Condensed release notes", in: app)
+        toggle.tap()
+        XCTAssertEqual(toggle.label, "Show less")
+        XCTAssertEqual(app.buttons.matching(identifier: "Splash.Changelog.Toggle").count, 1)
+        XCTAssertTrue(app.staticTexts["Start a downloaded song on Apple Watch."].exists)
+        // Each detail sits under its own headline, above the next one.
         XCTAssertLessThanOrEqual(app.staticTexts["See the song reveal after the round."].frame.maxY,
-                                 app.staticTexts["Follow along with live lyrics."].frame.minY)
-        capture("Expanded release note", in: app)
-        bandle.tap()
-        XCTAssertEqual(bandle.value as? String, "Collapsed")
-        XCTAssertTrue(app.staticTexts["Find it on the Home screen."].waitForNonExistence(timeout: 2))
-        watch.tap()
-        XCTAssertEqual(watch.value as? String, "Expanded")
-        XCTAssertTrue(app.staticTexts["Start a downloaded song on Apple Watch."].waitForExistence(timeout: 2))
+                                 headline("Follow along with live lyrics.", in: app).frame.minY)
+        XCTAssertGreaterThanOrEqual(toggle.frame.minY, headline("Follow along with live lyrics.", in: app).frame.maxY)
+        XCTAssertLessThanOrEqual(toggle.frame.maxY, app.buttons["Splash.Next"].frame.minY)
+        capture("Expanded release notes", in: app)
+        toggle.tap()
+        XCTAssertEqual(toggle.label, "Show full changelog")
+        XCTAssertFalse(app.staticTexts["Start a downloaded song on Apple Watch."].exists)
+        XCTAssertTrue(headline("Follow along with live lyrics.", in: app).exists)
+        toggle.tap()
+        XCTAssertEqual(toggle.label, "Show less")
+        XCTAssertTrue(app.staticTexts["Start a downloaded song on Apple Watch."].exists)
         app.buttons["Splash.Next"].tap()
 
         let finish = app.webViews.buttons["Complete test page"]
