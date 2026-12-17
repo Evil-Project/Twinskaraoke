@@ -50,7 +50,7 @@ struct LibraryCategoriesStoreTests {
         #expect(defaults.data(forKey: LibraryCategoriesStore.storageKey) != nil)
 
         store.update(order: LibraryCategory.allCases, hidden: [])
-        #expect(defaults.data(forKey: LibraryCategoriesStore.storageKey) == nil)
+        #expect(defaults.object(forKey: LibraryCategoriesStore.storageKey) == nil)
     }
 
     @Test("Unknown and repeated stored names are dropped; missing categories come last, shown")
@@ -71,6 +71,26 @@ struct LibraryCategoriesStoreTests {
         #expect(store.order.first == .randomSongs)
         #expect(Set(store.order) == Set(LibraryCategory.allCases))
         #expect(store.order.count == LibraryCategory.allCases.count)
+    }
+
+    @Test("A category hidden but missing from the stored order comes back shown")
+    func hiddenButUnlistedIsShown() {
+        let normalized = LibraryCategoriesStore.normalized(order: ["songs"], hidden: ["songs", "artists"])
+        #expect(normalized.hidden == [.songs])
+
+        let store = LibraryCategoriesStore(defaults: makeDefaults())
+        store.update(order: [.songs], hidden: [.songs, .artists])
+        #expect(store.visibleCategories.contains(.artists))
+    }
+
+    @Test("A stored value that can't be read is cleared, and the default list is used")
+    func unreadableStoredValueIsCleared() {
+        let defaults = makeDefaults()
+        defaults.set(Data("not json".utf8), forKey: LibraryCategoriesStore.storageKey)
+        let store = LibraryCategoriesStore(defaults: defaults)
+        #expect(store.order == LibraryCategory.allCases)
+        #expect(store.hidden.isEmpty)
+        #expect(defaults.object(forKey: LibraryCategoriesStore.storageKey) == nil)
     }
 
     @Test("Without defaults (UI test mode) edits apply but aren't kept")

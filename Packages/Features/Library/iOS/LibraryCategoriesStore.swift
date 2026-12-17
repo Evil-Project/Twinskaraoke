@@ -43,7 +43,7 @@ final class LibraryCategoriesStore {
 
     /// Drops unknown and repeated raw values (a case removed in a later
     /// release, a hand-edited default), then appends every category the
-    /// stored list doesn't mention, shown.
+    /// stored order doesn't mention, shown even if `hidden` names it.
     static func normalized(
         order: [String],
         hidden: [String]
@@ -55,7 +55,8 @@ final class LibraryCategoriesStore {
             result.append(category)
         }
         result += LibraryCategory.allCases.filter { !seen.contains($0) }
-        return (result, Set(hidden.compactMap(LibraryCategory.init(rawValue:))))
+        let hiddenCategories = Set(hidden.compactMap(LibraryCategory.init(rawValue:))).intersection(seen)
+        return (result, hiddenCategories)
     }
 
     private nonisolated struct Stored: Codable {
@@ -64,9 +65,16 @@ final class LibraryCategoriesStore {
     }
 
     private func load() {
-        guard let data = defaults?.data(forKey: Self.storageKey),
+        guard let defaults, defaults.object(forKey: Self.storageKey) != nil else { return }
+        guard let data = defaults.data(forKey: Self.storageKey),
               let stored = try? JSONDecoder().decode(Stored.self, from: data)
-        else { return }
+        else {
+            // Clear it, so the default list isn't silently re-derived from a
+            // value that can't be read on every launch.
+            DebugLogger.log("Library category list couldn't be read; using the default list", category: .cache)
+            defaults.removeObject(forKey: Self.storageKey)
+            return
+        }
         let normalized = Self.normalized(order: stored.order, hidden: stored.hidden)
         order = normalized.order
         hidden = normalized.hidden
