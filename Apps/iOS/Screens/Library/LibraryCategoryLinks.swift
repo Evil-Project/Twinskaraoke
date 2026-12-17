@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Library's category list: one link per category, in the order given.
+/// Library's category list: one link per category, in the order given. Library
+/// passes the categories `LibraryCategoriesStore` keeps shown.
 struct LibraryCategoryLinks: View {
     let categories: [LibraryCategory]
     let viewModel: PlaylistsViewModel

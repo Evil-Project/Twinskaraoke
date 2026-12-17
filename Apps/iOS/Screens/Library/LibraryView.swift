@@ -53,6 +53,7 @@ struct LibraryView: View {
     private let savedStore = SavedPlaylistsStore.shared
     private let favorites = FavoritesManager.shared
     private let pinStore = PinnedPlaylistsStore.shared
+    private let categoriesStore = LibraryCategoriesStore.shared
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.appReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -216,8 +217,10 @@ struct LibraryView: View {
                         }
                         .transition(.opacity)
                     }
-                    LibraryOverviewGroup(title: String(localized: "Library")) {
-                        libraryPrimaryLinksContent
+                    if !categoriesStore.visibleCategories.isEmpty {
+                        LibraryOverviewGroup(title: String(localized: "Library")) {
+                            libraryPrimaryLinksContent
+                        }
                     }
                 }
                 .animation(pinAnimation, value: pinned.isEmpty)
@@ -259,7 +262,7 @@ struct LibraryView: View {
 
     private var libraryPrimaryLinksContent: some View {
         LibraryCategoryLinks(
-            categories: LibraryCategory.allCases,
+            categories: categoriesStore.visibleCategories,
             viewModel: viewModel,
             zoomNamespace: zoomNamespace
         )

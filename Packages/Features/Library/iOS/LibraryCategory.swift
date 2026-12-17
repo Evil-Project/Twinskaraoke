@@ -1,6 +1,10 @@
 import Foundation
 
 /// A row of Library's category list, in its default order.
+///
+/// The raw values are what `LibraryCategoriesStore` saves, so never rename
+/// one. A new case can go anywhere: people who already edited the list get it
+/// at the end, shown.
 nonisolated enum LibraryCategory: String, CaseIterable, Identifiable, Sendable {
     case playlists
     case setlists
