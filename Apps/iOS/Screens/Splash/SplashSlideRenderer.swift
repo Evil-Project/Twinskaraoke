@@ -297,7 +297,7 @@ struct SplashSlideRenderer: View {
                                 path.move(to: CGPoint(x: 0, y: canvasBaseHeight * fraction))
                                 path.addLine(to: CGPoint(x: size.width, y: canvasBaseHeight * fraction))
                             }
-                            context.stroke(path, with: .color(Color(splashHex: slide.textColor).opacity(0.18)), lineWidth: 0.5)
+                            context.stroke(path, with: .style(.quaternary), lineWidth: 0.5)
                         }.allowsHitTesting(false).accessibilityHidden(true)
                     }
                 }
@@ -312,7 +312,6 @@ struct SplashSlideRenderer: View {
             }
         }
         .multilineTextAlignment(textAlignment)
-        .foregroundStyle(Color(splashHex: slide.textColor))
         .frame(maxWidth: .infinity).padding(24)
     }
     /// Resolves the horizontal canvas center while honoring right-to-left layout.
@@ -324,7 +323,7 @@ struct SplashSlideRenderer: View {
     @ViewBuilder private func element(_ item: SplashCanvasItem, width: CGFloat) -> some View {
         switch item {
         case .title: SplashStyledText(text: slide.title ?? "", style: style.title, header: true)
-        case .body: SplashStyledText(text: slide.body ?? "", style: style.body)
+        case .body: SplashStyledText(text: slide.body ?? "", style: style.body).foregroundStyle(.secondary)
         case .image:
             if let data = slide.imageData, let image = UIImage(data: data) {
                 let limit = width * (style.freeform ? 1 : style.imageWidth)
@@ -336,6 +335,7 @@ struct SplashSlideRenderer: View {
                     .accessibilityLabel(slide.imageDescription)
             } else if let symbol = slide.symbol {
                 Image(systemName: symbol)
+                    .foregroundStyle(.tint)
                     .font(.system(size: min(width * style.imageWidth, typeSize.isAccessibilitySize ? 64 : 96)))
                     .padding(24).accessibilityLabel(slide.imageDescription.isEmpty ? symbol : slide.imageDescription)
             }

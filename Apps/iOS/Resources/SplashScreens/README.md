@@ -12,7 +12,7 @@ builds. Studio is available only while DeveloperMode.isEnabled.
 
 Choose Install or Update. Studio starts with the bundled content, or your saved
 local draft if one exists. Tap a slide to edit its stable ID, optional title/body,
-image or SF Symbol, image accessibility description, colors, layout, text
+image or SF Symbol, image accessibility description, layout, text
 alignment and typography. Select an image from Photos or **Import Image from Files**; resize/compress it with
 the dimension and JPEG quality controls. Images are embedded in the JSON.
 
@@ -119,6 +119,12 @@ Layouts: `imageAbove`, `textAbove`, `textOnly`. Alignment: `leading`, `center`,
 `trailing` (logical direction, including RTL). Typography: `standard`, `large`,
 `compact`, all scaled with Dynamic Type. Colors use `#RRGGBB`.
 
+The walkthrough always uses the system look, like Apple's setup screens: the
+app background, the accent colour and primary/secondary text, following light
+and dark mode. `backgroundColor`, `textColor` and the `backgroundImage*` fields
+still decode and validate, so older JSON keeps loading, but nothing draws them
+and Studio no longer edits them. Mock-control colours still apply.
+
 IDs use 1–128 ASCII letters/digits/dots/underscores/hyphens; slide IDs must be
 unique. Limits: 1–30 slides, title 300 characters, body 12000, button labels 60,
 image descriptions 1000, JSON 12 MB, each image 2 MB/4096 × 4096 pixels. Images
@@ -178,7 +184,7 @@ a generated PNG to exercise Files import. `-UITestSplashDesign` supplies local
 interactive fixtures for dedicated root-gate tests. None of these hosts or flags
 are available in Release.
 
-## Canvas grid, resizing, backgrounds and assets
+## Canvas grid, resizing and assets
 
 The canvas toolbar's grid button toggles **Snap to Grid**. Guides appear only
 while editing, and positions/box dimensions snap to 5% steps when a gesture ends.
@@ -195,12 +201,6 @@ copied from the existing branding files. It contains no README screenshots or
 Shimeji artwork. Selected bytes are embedded in exported JSON, including PNG
 transparency, so exports never depend on asset names. Existing Photos and Files
 imports remain available. JPEG recompression does not preserve transparency.
-
-Each slide's **Background Image** section accepts Photos, Files, or **Choose
-Background Asset**. Fit/Fill controls cropping, and 0–90% black dimming helps keep
-text readable. The color background remains behind the image. Removing the image
-restores the color. Backgrounds are decorative and are excluded from VoiceOver
-focus; their description is stored in the JSON.
 
 ## Proposed install walkthrough
 

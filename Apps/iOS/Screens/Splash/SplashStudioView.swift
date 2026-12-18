@@ -341,10 +341,6 @@ struct SplashSlideEditor: View {
                     ForEach(SplashVerticalAlignment.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
                 }.accessibilityIdentifier("SplashStudio.VerticalAlignment")
                 Toggle("Freeform Positions", isOn: design(\.freeform))
-                ColorPicker("Background", selection: color($slide.backgroundColor), supportsOpacity: false)
-                TextField("Background #RRGGBB", text: $slide.backgroundColor).autocorrectionDisabled()
-                ColorPicker("Text", selection: color($slide.textColor), supportsOpacity: false)
-                TextField("Text #RRGGBB", text: $slide.textColor).autocorrectionDisabled()
             }
             Section("Title Font") { SplashTextStyleControls(style: design(\.title)) }
             Section("Body Font") { SplashTextStyleControls(style: design(\.body)) }
@@ -361,7 +357,6 @@ struct SplashSlideEditor: View {
                     .accessibilityIdentifier("SplashStudio.Corners")
                 Text("Rounded corners: \(Int(slide.resolvedDesign.imageCornerRadius))")
             }
-            Section("Background Image") { SplashBackgroundControls(slide: $slide, message: $message) }
             Section("App Features") {
                 ForEach(slide.features ?? []) { feature in
                     if let index = slide.features?.firstIndex(where: { $0.id == feature.id }) {
@@ -403,13 +398,5 @@ struct SplashSlideEditor: View {
     /// Maps empty editor text to a nil optional content field.
     private func optional(_ binding: Binding<String?>) -> Binding<String> {
         Binding(get: { binding.wrappedValue ?? "" }, set: { binding.wrappedValue = $0.isEmpty ? nil : $0 })
-    }
-    /// Converts between stored hexadecimal colors and the native color picker binding.
-    private func color(_ binding: Binding<String>) -> Binding<Color> {
-        Binding(get: { Color(splashHex: binding.wrappedValue) }, set: { value in
-            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-            UIColor(value).getRed(&r, green: &g, blue: &b, alpha: &a)
-            binding.wrappedValue = String(format: "#%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
-        })
     }
 }

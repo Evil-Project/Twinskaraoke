@@ -32,7 +32,6 @@ struct SplashWalkthroughView: View {
     @ScaledMetric(relativeTo: .body) private var backButtonReserve = 88.0
 
     private var slide: SplashSlide { content.slides[index] }
-    private var foreground: Color { Color(splashHex: slide.textColor) }
     private var isLastSlide: Bool { index == content.slides.count - 1 }
     var body: some View {
         Group {
@@ -44,9 +43,11 @@ struct SplashWalkthroughView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .foregroundStyle(foreground)
-        .background(SplashSlideBackground(slide: slide).ignoresSafeArea())
-        .tint(foreground)
+        // Always the app's own look, like Apple's setup screens: its theme,
+        // light or dark, never a slide's own colours. The screen background
+        // also draws the Nwero aurora.
+        .musicScreenBackground()
+        .tint(.appAccent)
         .interactiveDismissDisabled()
         .onChange(of: index) { _, _ in titleFocused = true }
         .onAppear { titleFocused = true }
@@ -133,7 +134,6 @@ struct SplashWalkthroughView: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
-            .foregroundStyle(Color(splashHex: slide.backgroundColor))
             .disabled(busy || errorMessage != nil)
             .accessibilityIdentifier(isLastSlide ? "Splash.Complete" : "Splash.Next")
         }
