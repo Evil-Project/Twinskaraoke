@@ -32,6 +32,12 @@
 /Tests/UITests/iOS/SplashWebsiteInteractionUITests.swift        @MagnetTileMan
 /Tests/UnitTests/iOS/SplashUpdateTests.swift                     @MagnetTileMan
 
+# Library categories: order, hiding and Library > Edit
+/Apps/iOS/Screens/Library/LibraryCategory*.swift                @MagnetTileMan
+/Packages/Features/Library/iOS/LibraryCategor*.swift            @MagnetTileMan
+/Tests/UnitTests/iOS/LibraryCategoriesStoreTests.swift          @MagnetTileMan
+/Tests/UITests/iOS/LibraryEditUITests.swift                     @MagnetTileMan
+
 # AirPlay and crossfade
 /Packages/Features/Playback/iOS/AirPlay*.swift                  @Mag1cByt3s @MagnetTileMan
 /Packages/Features/Playback/iOS/AudioPlayerManager.swift        @Mag1cByt3s @MagnetTileMan
