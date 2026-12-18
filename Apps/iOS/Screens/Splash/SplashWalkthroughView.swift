@@ -105,9 +105,9 @@ struct SplashWalkthroughView: View {
                 Button(action: goBack) {
                     Label("Back", systemImage: "chevron.backward")
                         // At accessibility sizes the word would run into the dots.
-                        .labelStyle(BackLabelStyle(iconOnly: typeSize.isAccessibilitySize))
+                        .labelStyle(SplashBackLabelStyle(iconOnly: typeSize.isAccessibilitySize))
                 }
-                .font(.body.weight(.semibold))
+                .font(AM.Font.primaryAction)
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text("Back"))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -128,7 +128,7 @@ struct SplashWalkthroughView: View {
             }
             Button(action: goForward) {
                 Text(verbatim: isLastSlide ? content.finalLabel : content.nextLabel)
-                    .font(.body.weight(.semibold))
+                    .font(AM.Font.primaryAction)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -174,23 +174,6 @@ struct SplashWalkthroughView: View {
             complete()
         } else {
             next()
-        }
-    }
-}
-
-/// Chevron and title, or the chevron alone. The button keeps "Back" as its
-/// VoiceOver label either way.
-private struct BackLabelStyle: LabelStyle {
-    let iconOnly: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        if iconOnly {
-            configuration.icon
-        } else {
-            HStack(spacing: AM.Spacing.xs) {
-                configuration.icon
-                configuration.title
-            }
         }
     }
 }

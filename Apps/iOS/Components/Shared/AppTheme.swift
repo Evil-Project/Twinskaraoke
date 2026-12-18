@@ -239,6 +239,9 @@ enum AM {
         static let eyebrow = SwiftUI.Font.caption.weight(.semibold)
         /// One level under `sectionHeader`.
         static let groupHeader = SwiftUI.Font.title3.weight(.semibold)
+        /// The label of a screen's one primary button and the Back beside it,
+        /// as on Apple's setup screens: the splash walkthrough's Continue.
+        static let primaryAction = SwiftUI.Font.headline
 
         /// Tile title and caption are the *same size* and separate on colour
         /// alone. That is what makes an Apple Music shelf read as a grid of
