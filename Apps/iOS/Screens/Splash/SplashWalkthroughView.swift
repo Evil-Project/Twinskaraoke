@@ -43,9 +43,10 @@ struct SplashWalkthroughView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // Always the system look, like Apple's setup screens: light or dark
-        // with the system, never a slide's own colours.
-        .background(Color.appBackground.ignoresSafeArea())
+        // Always the app's own look, like Apple's setup screens: its theme,
+        // light or dark, never a slide's own colours. The screen background
+        // also draws the Nwero aurora.
+        .musicScreenBackground()
         .tint(.appAccent)
         .interactiveDismissDisabled()
         .onChange(of: index) { _, _ in titleFocused = true }

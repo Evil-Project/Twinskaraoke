@@ -36,7 +36,7 @@ struct SplashCanvasEditor: View {
                     }
                 }
                 .clipped().contentShape(Rectangle())
-                .background(Color.appBackground)
+                .musicScreenBackground()
                 .accessibilityIdentifier("SplashStudio.Canvas")
             }
             .navigationTitle("Slide Canvas").navigationBarTitleDisplayMode(.inline)
