@@ -28,13 +28,15 @@ struct SplashWalkthroughView: View {
     /// moves, so the outgoing slide leaves on the side the new one pushes it.
     @State private var movesForward = true
     @ScaledMetric(relativeTo: .body) private var topBarHeight = 44.0
+    /// Room kept clear on each side of the progress for the Back button.
+    @ScaledMetric(relativeTo: .body) private var backButtonReserve = 88.0
 
     private var slide: SplashSlide { content.slides[index] }
     private var isLastSlide: Bool { index == content.slides.count - 1 }
     var body: some View {
         Group {
             if let website = slide.website, !websiteCompleted, errorMessage == nil {
-                SplashWebsiteView(website: website, advance: advance)
+                SplashWebsiteView(website: website, advance: goForward)
                     .id(slide.id)
             } else {
                 nativePage
@@ -90,9 +92,15 @@ struct SplashWalkthroughView: View {
 
     private var topBar: some View {
         ZStack {
-            SplashPageDots(count: content.slides.count, current: index)
-                .accessibilityRepresentation { progressAccessibilityLabel }
-                .accessibilityIdentifier("Splash.Progress")
+            // A long walkthrough's dots would run under Back or off screen;
+            // it shows "Welcome · 3 of 30" instead.
+            ViewThatFits(in: .horizontal) {
+                SplashPageDots(count: content.slides.count, current: index)
+                progressText.font(.subheadline)
+            }
+            .padding(.horizontal, backButtonReserve)
+            .accessibilityRepresentation { progressAccessibilityLabel }
+            .accessibilityIdentifier("Splash.Progress")
             if index > 0 {
                 Button(action: goBack) {
                     Label("Back", systemImage: "chevron.backward")
@@ -132,6 +140,15 @@ struct SplashWalkthroughView: View {
         .padding(AM.Spacing.xl)
     }
 
+    /// One whole phrase per walkthrough kind, so translators never see the kind
+    /// as a word dropped into a sentence.
+    private var progressText: Text {
+        let slide = index + 1, total = content.slides.count
+        return switch content.kind {
+        case .install: Text("Welcome · \(slide) of \(total)", comment: "Welcome walkthrough progress: current slide and slide count.")
+        case .update: Text("Update · \(slide) of \(total)", comment: "What's New walkthrough progress: current slide and slide count.")
+        }
+    }
     private var progressAccessibilityLabel: Text {
         let slide = index + 1, total = content.slides.count
         return switch content.kind {
