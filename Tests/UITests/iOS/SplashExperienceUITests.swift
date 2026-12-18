@@ -84,24 +84,44 @@ import XCTest
         return app
     }
 
+    /// A numbered headline, which VoiceOver reads together with its number.
+    private func headline(_ text: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// Regression: condensed notes showed only the first headline of each section.
+    func testCondensedReleaseNotesShowEveryHeadline() {
+        let app = launchWebsiteWalkthrough()
+        XCTAssertEqual(app.buttons["Splash.Changelog.Toggle"].label, "Show full changelog")
+        XCTAssertTrue(headline("Play saved songs offline.", in: app).exists)
+        XCTAssertTrue(headline("Play the daily Bandle challenge.", in: app).exists)
+        XCTAssertTrue(headline("Follow along with live lyrics.", in: app).exists)
+        XCTAssertFalse(app.staticTexts["Find it on the Home screen."].exists)
+        XCTAssertFalse(app.staticTexts["Start a downloaded song on Apple Watch."].exists)
+    }
+
     func testReleaseNotesExpandCollapseAndWebsiteCompletes() {
         let app = launchWebsiteWalkthrough()
         let toggle = app.buttons["Splash.Changelog.Toggle"]
         XCTAssertEqual(app.buttons.matching(identifier: "Splash.Changelog.Toggle").count, 1)
         XCTAssertEqual(toggle.label, "Show full changelog")
-        XCTAssertTrue(app.staticTexts["Play saved songs offline."].exists)
+        XCTAssertTrue(headline("Play saved songs offline.", in: app).exists)
         XCTAssertFalse(app.staticTexts["Start a downloaded song on Apple Watch."].exists)
         capture("Condensed release notes", in: app)
         toggle.tap()
         XCTAssertEqual(toggle.label, "Show less")
         XCTAssertEqual(app.buttons.matching(identifier: "Splash.Changelog.Toggle").count, 1)
         XCTAssertTrue(app.staticTexts["Start a downloaded song on Apple Watch."].exists)
-        XCTAssertGreaterThanOrEqual(toggle.frame.minY, app.staticTexts["See the song reveal after the round."].frame.maxY)
+        // Each detail sits under its own headline, above the next one.
+        XCTAssertLessThanOrEqual(app.staticTexts["See the song reveal after the round."].frame.maxY,
+                                 headline("Follow along with live lyrics.", in: app).frame.minY)
+        XCTAssertGreaterThanOrEqual(toggle.frame.minY, headline("Follow along with live lyrics.", in: app).frame.maxY)
         XCTAssertLessThanOrEqual(toggle.frame.maxY, app.buttons["Splash.Next"].frame.minY)
         capture("Expanded release notes", in: app)
         toggle.tap()
         XCTAssertEqual(toggle.label, "Show full changelog")
         XCTAssertFalse(app.staticTexts["Start a downloaded song on Apple Watch."].exists)
+        XCTAssertTrue(headline("Follow along with live lyrics.", in: app).exists)
         toggle.tap()
         XCTAssertEqual(toggle.label, "Show less")
         XCTAssertTrue(app.staticTexts["Start a downloaded song on Apple Watch."].exists)
