@@ -71,36 +71,3 @@ struct SplashAssetGallery: View {
         }
     }
 }
-struct SplashSlideBackground: View {
-    let slide: SplashSlide
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                Color(splashHex: slide.backgroundColor)
-                if let data = slide.backgroundImageData, let image = UIImage(data: data) {
-                    Image(uiImage: image).resizable()
-                        .aspectRatio(contentMode: slide.backgroundImageFit == .fit ? .fit : .fill)
-                        .frame(width: proxy.size.width, height: proxy.size.height).clipped()
-                    Color.black.opacity(slide.backgroundImageDim ?? 0.35)
-                }
-            }
-        }.allowsHitTesting(false).accessibilityHidden(true)
-    }
-}
-struct SplashBackgroundControls: View {
-    @Binding var slide: SplashSlide
-    @Binding var message: String?
-    var body: some View {
-        SplashImageControls(data: $slide.backgroundImageData,
-                            description: Binding(get: { slide.backgroundImageDescription ?? "Background artwork" }, set: { slide.backgroundImageDescription = $0 }),
-                            cornerRadius: .constant(0), message: $message, assetLabel: "Choose Background Asset") {
-            if slide.backgroundImageDescription == nil { slide.backgroundImageDescription = "Background artwork" }
-        }
-        Picker("Background Image Fit", selection: Binding(get: { slide.backgroundImageFit ?? .fill }, set: { slide.backgroundImageFit = $0 })) {
-            ForEach(SplashBackgroundFit.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
-        }
-        Slider(value: Binding(get: { slide.backgroundImageDim ?? 0.35 }, set: { slide.backgroundImageDim = $0 }), in: 0...0.9, step: 0.05) { Text("Background Dimming") }
-            .accessibilityIdentifier("SplashStudio.BackgroundDim")
-        Text("Background dimming: \(Int((slide.backgroundImageDim ?? 0.35) * 100))%")
-    }
-}

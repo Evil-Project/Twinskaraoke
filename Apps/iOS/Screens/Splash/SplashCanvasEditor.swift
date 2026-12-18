@@ -36,7 +36,7 @@ struct SplashCanvasEditor: View {
                     }
                 }
                 .clipped().contentShape(Rectangle())
-                .background(SplashSlideBackground(slide: slide))
+                .background(Color.appBackground)
                 .accessibilityIdentifier("SplashStudio.Canvas")
             }
             .navigationTitle("Slide Canvas").navigationBarTitleDisplayMode(.inline)
@@ -159,10 +159,7 @@ struct SplashCanvasEditor: View {
                     }
                 }
             }
-            Section("Background Image") { SplashBackgroundControls(slide: $slide, message: $message) }
-            Section("Slide Colors and Alignment") {
-                SplashHexColorControls(title: "Background", value: $slide.backgroundColor)
-                SplashHexColorControls(title: "Text", value: $slide.textColor)
+            Section("Alignment") {
                 Picker("Text Alignment", selection: $slide.alignment) {
                     ForEach(SplashAlignment.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
                 }

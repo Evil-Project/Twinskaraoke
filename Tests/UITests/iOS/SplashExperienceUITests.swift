@@ -407,8 +407,10 @@ import XCTest
         app.descendants(matching: .any)["SplashStudio.Grid"].firstMatch.tap()
         app.buttons["Done"].tap()
     }
-    /// Verifies that bundled image and background assets preview.
-    func testBundledImageAndBackgroundAssetsPreview() {
+    /// Verifies that a bundled image asset previews, and that slides no longer
+    /// offer background artwork or colours: the walkthrough always uses the
+    /// system look.
+    func testBundledImageAssetPreviewsWithoutBackgroundControls() {
         let app = launchStudio()
         tap("1. Slide title", app: app)
         tap("Choose Bundled Asset", app: app)
@@ -417,12 +419,13 @@ import XCTest
         XCTAssertFalse(app.staticTexts["Shimeji Static Poses"].exists)
         app.buttons["SplashAsset.twins"].tap()
         XCTAssertTrue(app.staticTexts["Bundled asset embedded."].waitForExistence(timeout: 5))
-        tap("Choose Background Asset", app: app)
-        app.buttons["SplashAsset.wide-banner"].tap()
-        let dim = app.sliders["SplashStudio.BackgroundDim"]
-        for _ in 0..<8 where !dim.isHittable { scrollForm(app, up: true) }
-        XCTAssertTrue(dim.isHittable, app.debugDescription)
-        dim.adjust(toNormalizedSliderPosition: 0.65)
+        for _ in 0..<8 {
+            XCTAssertFalse(app.buttons["Choose Background Asset"].exists)
+            XCTAssertFalse(app.sliders["SplashStudio.BackgroundDim"].exists)
+            XCTAssertFalse(app.textFields["Background #RRGGBB"].exists)
+            XCTAssertFalse(app.textFields["Text #RRGGBB"].exists)
+            scrollForm(app, up: true)
+        }
         for _ in 0..<25 where !app.buttons["SplashStudio.SinglePreview"].isHittable { scrollForm(app, up: false) }
         app.buttons["SplashStudio.SinglePreview"].tap()
         XCTAssertTrue(app.buttons["Exit Preview"].waitForExistence(timeout: 5))
