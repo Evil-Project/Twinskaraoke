@@ -24,6 +24,9 @@ Pick by role:
 - Screen and section: `screenTitle` (large title, bold), `sectionHeader`
   (title2 bold, 22pt — *not* `.title`), `groupHeader`, `heroTitle`, `eyebrow`
   (always with `.textCase(.uppercase)` and a secondary colour).
+- Primary action: `primaryAction` (headline) for the label of a screen's one
+  full-width button and the Back beside it, as on Apple's setup screens (the
+  splash walkthrough).
 - Tiles: `tileTitle` + `tileCaption` are the **same size** and differ only by
   colour. Don't make the title bigger or bolder; that is what turns a shelf
   into "headlines with footnotes".

@@ -22,13 +22,22 @@ struct SplashWalkthroughView: View {
     let complete: () -> Void
     let retry: () -> Void
     @AccessibilityFocusState private var titleFocused: Bool
+    @Environment(\.appReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Which way the next slide change travels. Set before the coordinator
+    /// moves, so the outgoing slide leaves on the side the new one pushes it.
+    @State private var movesForward = true
+    @ScaledMetric(relativeTo: .body) private var topBarHeight = 44.0
+    /// Room kept clear on each side of the progress for the Back button.
+    @ScaledMetric(relativeTo: .body) private var backButtonReserve = 88.0
 
     private var slide: SplashSlide { content.slides[index] }
     private var foreground: Color { Color(splashHex: slide.textColor) }
+    private var isLastSlide: Bool { index == content.slides.count - 1 }
     var body: some View {
         Group {
             if let website = slide.website, !websiteCompleted, errorMessage == nil {
-                SplashWebsiteView(website: website, advance: advance)
+                SplashWebsiteView(website: website, advance: goForward)
                     .id(slide.id)
             } else {
                 nativePage
@@ -43,12 +52,11 @@ struct SplashWalkthroughView: View {
         .onAppear { titleFocused = true }
     }
 
+    /// Laid out like Apple's setup screens: Back and the page dots in a top
+    /// bar, the slide in a readable column, one full-width button to go on.
     private var nativePage: some View {
         VStack(spacing: 0) {
-            progressText
-                .font(.subheadline).padding()
-                .accessibilityLabel(progressAccessibilityLabel)
-                .accessibilityIdentifier("Splash.Progress")
+            topBar
             GeometryReader { geometry in
                 SplashSlideScrollView {
                     Group {
@@ -61,7 +69,7 @@ struct SplashWalkthroughView: View {
                                 else { Text("Saving website progress.") }
                             }
                             .frame(maxWidth: .infinity)
-                            .padding(20)
+                            .padding(AM.Spacing.xl)
                         } else {
                             SplashSlideRenderer(slide: slide, viewport: geometry.size)
                         }
@@ -69,23 +77,70 @@ struct SplashWalkthroughView: View {
                     .accessibilityFocused($titleFocused)
                 }
                 .id("\(content.fingerprint)-\(index)")
+                .transition(slideTransition)
             }
-            VStack(spacing: 12) {
-                if let errorMessage {
-                    Text(errorMessage).font(.callout).fixedSize(horizontal: false, vertical: true)
-                    Button("Retry", action: retry).buttonStyle(.borderedProminent)
-                        .foregroundStyle(Color(splashHex: slide.backgroundColor))
-                        .accessibilityIdentifier("Splash.Retry")
-                }
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 16) { navigationButtons }
-                    VStack(spacing: 12) { navigationButtons }
-                }
-                .disabled(busy || errorMessage != nil)
-            }
-            .frame(maxWidth: 680).padding(20)
+            .clipped()
+            .animation(reduceMotion ? AppMotion.crossFade : AppMotion.standard, value: index)
+            bottomBar
         }
     }
+
+    private var slideTransition: AnyTransition {
+        if reduceMotion { return .opacity }
+        return .push(from: movesForward ? .trailing : .leading)
+    }
+
+    private var topBar: some View {
+        ZStack {
+            // A long walkthrough's dots would run under Back or off screen;
+            // it shows "Welcome · 3 of 30" instead.
+            ViewThatFits(in: .horizontal) {
+                SplashPageDots(count: content.slides.count, current: index)
+                progressText.font(.subheadline)
+            }
+            .padding(.horizontal, backButtonReserve)
+            .accessibilityRepresentation { progressAccessibilityLabel }
+            .accessibilityIdentifier("Splash.Progress")
+            if index > 0 {
+                Button(action: goBack) {
+                    Label("Back", systemImage: "chevron.backward")
+                        // At accessibility sizes the word would run into the dots.
+                        .labelStyle(SplashBackLabelStyle(iconOnly: typeSize.isAccessibilitySize))
+                }
+                .font(AM.Font.primaryAction)
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text("Back"))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .disabled(busy || errorMessage != nil)
+                .accessibilityIdentifier("Splash.Back")
+            }
+        }
+        .frame(minHeight: topBarHeight)
+        .padding(.horizontal, AM.Spacing.screenMargin)
+    }
+
+    private var bottomBar: some View {
+        VStack(spacing: AM.Spacing.m) {
+            if let errorMessage {
+                Text(errorMessage).font(.callout).fixedSize(horizontal: false, vertical: true)
+                Button("Retry", action: retry).buttonStyle(.bordered)
+                    .accessibilityIdentifier("Splash.Retry")
+            }
+            Button(action: goForward) {
+                Text(verbatim: isLastSlide ? content.finalLabel : content.nextLabel)
+                    .font(AM.Font.primaryAction)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .foregroundStyle(Color(splashHex: slide.backgroundColor))
+            .disabled(busy || errorMessage != nil)
+            .accessibilityIdentifier(isLastSlide ? "Splash.Complete" : "Splash.Next")
+        }
+        .frame(maxWidth: 680)
+        .padding(AM.Spacing.xl)
+    }
+
     /// One whole phrase per walkthrough kind, so translators never see the kind
     /// as a word dropped into a sentence.
     private var progressText: Text {
@@ -102,15 +157,17 @@ struct SplashWalkthroughView: View {
         case .update: Text("Update, slide \(slide) of \(total)", comment: "VoiceOver: What's New walkthrough progress, current slide and slide count.")
         }
     }
-    @ViewBuilder private var navigationButtons: some View {
-        if index > 0 {
-            Button("Back", action: back).buttonStyle(.bordered)
-                .accessibilityIdentifier("Splash.Back")
-        }
-        Button(index == content.slides.count - 1 ? content.finalLabel : content.nextLabel, action: advance)
-            .buttonStyle(.borderedProminent)
-            .foregroundStyle(Color(splashHex: slide.backgroundColor))
-            .accessibilityIdentifier(index == content.slides.count - 1 ? "Splash.Complete" : "Splash.Next")
+
+    private func goBack() {
+        movesForward = false
+        AppHaptic.dismiss.play()
+        back()
+    }
+
+    private func goForward() {
+        movesForward = true
+        AppHaptic.commit.play()
+        advance()
     }
 
     private func advance() {

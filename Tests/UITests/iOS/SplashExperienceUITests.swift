@@ -53,6 +53,27 @@ import XCTest
         app.buttons["Splash.Next"].tap(); app.buttons["Splash.Complete"].tap()
         XCTAssertTrue(app.buttons["AccountToolbarButton"].firstMatch.waitForExistence(timeout: 15))
     }
+    /// Verifies the setup-style layout: Back sits in the top bar from the
+    /// second slide on, the button to go on spans the readable width, and a
+    /// sideways swipe never turns the page.
+    func testSetupStyleChromePlacesBackAboveAndContinueAcrossTheWidth() {
+        let app = launch()
+        let window = app.windows.firstMatch.frame
+        XCTAssertFalse(app.buttons["Splash.Back"].exists)
+        let next = app.buttons["Splash.Next"]
+        XCTAssertGreaterThan(next.frame.width, min(window.width, 680) - 80)
+        XCTAssertGreaterThan(next.frame.minY, window.midY)
+        app.swipeLeft()
+        XCTAssertEqual(app.staticTexts["Splash.Progress"].label, "Welcome, slide 1 of 3")
+        next.tap()
+        waitForProgress("Welcome, slide 2 of 3", in: app)
+        let back = app.buttons["Splash.Back"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        XCTAssertLessThan(back.frame.maxY, window.midY)
+        XCTAssertLessThan(abs(back.frame.midY - app.staticTexts["Splash.Progress"].frame.midY), 12)
+        app.swipeRight()
+        XCTAssertEqual(app.staticTexts["Splash.Progress"].label, "Welcome, slide 2 of 3")
+    }
     func testDuplicateSlideIDNoticeAppearsInsideEditor() {
         let app = launchStudio()
         tap("1. Slide title", app: app)
