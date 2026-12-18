@@ -7,8 +7,9 @@ import SwiftUI
 /// `onMove`, as in `PlaylistEditView` — so autoscroll, the lift and drop and
 /// VoiceOver's reorder actions come for free. The checkmarks are toggles
 /// (`LibraryCategoryToggleStyle` says why they aren't the list's selection).
-/// The edits are a draft until Done, which saves only what changed in it, so a
-/// second window's save made meanwhile isn't overwritten.
+/// The edits are a draft until Done, which saves only what changed in it, so
+/// a second window's shown and hidden categories survive. If both windows
+/// reorder, the order saved last wins.
 struct LibraryCategoryEditor: View {
     let onDone: () -> Void
 

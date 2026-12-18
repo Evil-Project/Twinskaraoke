@@ -44,7 +44,8 @@ final class LibraryCategoriesStore {
     /// Saves an editor's changes on top of what was saved since it opened
     /// from `baseOrder` and `baseHidden` (another window on iPad may have
     /// saved meanwhile). Only the categories it showed or hid change, and
-    /// the order changes only if it reordered.
+    /// the order changes only if it reordered. When both windows reordered,
+    /// this editor's order replaces the other's: moves aren't merged.
     func update(
         order newOrder: [LibraryCategory],
         hidden newHidden: Set<LibraryCategory>,
