@@ -93,6 +93,36 @@ struct LibraryCategoriesStoreTests {
         #expect(defaults.object(forKey: LibraryCategoriesStore.storageKey) == nil)
     }
 
+    @Test("An editor's Done keeps changes saved elsewhere since it opened")
+    func staleEditorKeepsOtherSaves() {
+        let store = LibraryCategoriesStore(defaults: makeDefaults())
+        let baseOrder = store.order
+        let baseHidden = store.hidden
+
+        // Another window hides Songs and moves Random Songs first.
+        let moved = [LibraryCategory.randomSongs] + LibraryCategory.allCases.dropLast()
+        store.update(order: moved, hidden: [.songs])
+
+        // This editor, opened before that, only hid Artists.
+        store.update(order: baseOrder, hidden: [.artists], editedFrom: baseOrder, hidden: baseHidden)
+        #expect(store.hidden == [.songs, .artists])
+        #expect(store.order == moved)
+    }
+
+    @Test("An editor that reordered or showed categories wins for those")
+    func editorChangesApply() {
+        let store = LibraryCategoriesStore(defaults: makeDefaults())
+        store.update(order: LibraryCategory.allCases, hidden: [.uploaded])
+        let baseOrder = store.order
+        let baseHidden = store.hidden
+        store.update(order: LibraryCategory.allCases, hidden: [.uploaded, .songs])
+
+        let reordered = Array(LibraryCategory.allCases.reversed())
+        store.update(order: reordered, hidden: [], editedFrom: baseOrder, hidden: baseHidden)
+        #expect(store.order == reordered)
+        #expect(store.hidden == [.songs])
+    }
+
     @Test("Without defaults (UI test mode) edits apply but aren't kept")
     func noDefaults() {
         let store = LibraryCategoriesStore(defaults: nil)
