@@ -15,14 +15,16 @@ struct LibraryCategoryEditor: View {
     private let store = LibraryCategoriesStore.shared
     @Environment(\.appReduceMotion) private var reduceMotion
     @State private var drafts: [LibraryCategoryDraft]
-    private let baseOrder: [LibraryCategory]
-    private let baseHidden: Set<LibraryCategory>
+    // State, like `drafts`, so a rebuilt editor keeps the snapshot its drafts
+    // started from instead of taking the store's newer values as its base.
+    @State private var baseOrder: [LibraryCategory]
+    @State private var baseHidden: Set<LibraryCategory>
 
     init(onDone: @escaping () -> Void) {
         self.onDone = onDone
         let store = LibraryCategoriesStore.shared
-        baseOrder = store.order
-        baseHidden = store.hidden
+        _baseOrder = State(initialValue: store.order)
+        _baseHidden = State(initialValue: store.hidden)
         _drafts = State(initialValue: store.order.map {
             LibraryCategoryDraft(category: $0, isShown: !store.hidden.contains($0))
         })
