@@ -159,8 +159,8 @@ final class MacAuthManager {
         static let discordToken = "https://discord.com/api/oauth2/token"
         static let discordUser = "https://discord.com/api/users/@me"
         static let discordClientId = "1447802634621943850"
-        static let redirectUri = "neurokaraoke://auth"
-        static let callbackScheme = "neurokaraoke"
+        static let redirectUri = "twinskaraoke://auth"
+        static let callbackScheme = "twinskaraoke"
     }
 
     // nonisolated: referenced from the ASWebAuthenticationSession completion
