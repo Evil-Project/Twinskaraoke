@@ -11,8 +11,12 @@ final class SavedPlaylistsStore {
     // O(1) membership cache for isSaved, which is called per visible
     // playlist count label on every publish.
     private var savedIDs: Set<String> = []
-    private init() {
-        load()
+    private let storage: PlaylistMetadataStorage
+
+    init(defaults: UserDefaults = .standard) {
+        storage = PlaylistMetadataStorage(defaults: defaults, key: Self.storageKey)
+        playlists = storage.load()
+        savedIDs = Set(playlists.map(\.id))
     }
 
     func isSaved(_ playlist: Playlist) -> Bool {
@@ -24,44 +28,16 @@ final class SavedPlaylistsStore {
         if isSaved(playlist) { return }
         playlists.insert(playlist, at: 0)
         savedIDs.insert(playlist.id)
-        save()
+        storage.save(playlists)
     }
 
     func remove(id: String) {
         playlists.removeAll { $0.id == id }
         savedIDs.remove(id)
-        save()
+        storage.save(playlists)
     }
 
     func toggle(_ playlist: Playlist) {
         if isSaved(playlist) { remove(id: playlist.id) } else { add(playlist) }
-    }
-
-    private func load() {
-        guard let data = UserDefaults.standard.data(forKey: Self.storageKey) else { return }
-        if let decoded = try? JSONDecoder().decode([Playlist].self, from: data) {
-            playlists = decoded
-            savedIDs = Set(decoded.map(\.id))
-        }
-    }
-
-    private func save() {
-        // Persist lightweight metadata only: songListDTOs embeds full song
-        // arrays and stays in memory. load() still decodes older blobs that
-        // include the songs.
-        let stripped = playlists.map {
-            Playlist(
-                id: $0.id,
-                name: $0.name,
-                songCount: $0.songCount,
-                media: $0.media,
-                mosaicMedia: $0.mosaicMedia,
-                songListDTOs: nil,
-                isPersonal: $0.isPersonal
-            )
-        }
-        if let data = try? JSONEncoder().encode(stripped) {
-            UserDefaults.standard.set(data, forKey: Self.storageKey)
-        }
     }
 }
