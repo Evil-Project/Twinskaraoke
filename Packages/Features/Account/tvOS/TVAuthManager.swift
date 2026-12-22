@@ -131,7 +131,7 @@ final class TVAuthManager {
             }
 
             let loginResponse = try JSONDecoder().decode(LoginResponse.self, from: data)
-            let claims = Self.parseJWT(loginResponse.token)
+            let claims = SessionTokenParser.parseJWT(loginResponse.token)
             let previousUserId = defaults.string(forKey: Key.userId)
             try commitSession(
                 token: loginResponse.token,
@@ -242,7 +242,7 @@ final class TVAuthManager {
         // Without readable claims the session would persist with an empty
         // username, which `loadPersistedSession` treats as half-committed and
         // wipes on next launch — fail loudly here instead.
-        guard let claims = Self.parseJWT(token) else {
+        guard let claims = SessionTokenParser.parseJWT(token) else {
             throw AuthError.invalidResponse
         }
 
@@ -413,32 +413,6 @@ final class TVAuthManager {
     private static func authorizedData(path: String) async throws -> Data {
         let request = try KaraokeAPIClient.request(path: path)
         return try await KaraokeAPIClient.data(for: request)
-    }
-
-    private static func parseJWT(_ token: String) -> (id: String, username: String, avatar: String?)? {
-        let parts = token.split(separator: ".")
-        guard parts.count == 3 else { return nil }
-        var payload = String(parts[1])
-            .replacingOccurrences(of: "-", with: "+")
-            .replacingOccurrences(of: "_", with: "/")
-        payload += String(repeating: "=", count: (4 - payload.count % 4) % 4)
-        guard let data = Data(base64Encoded: payload),
-              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else {
-            return nil
-        }
-
-        let id = object[
-            "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"
-        ] as? String ?? ""
-        let username = object[
-            "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"
-        ] as? String ?? ""
-        let avatar = (object["urn:discord:avatar"] as? String).flatMap {
-            $0.isEmpty ? nil : $0
-        }
-        guard !id.isEmpty, !username.isEmpty else { return nil }
-        return (id, username, avatar)
     }
 
     private func friendlyMessage(for error: Error) -> String {

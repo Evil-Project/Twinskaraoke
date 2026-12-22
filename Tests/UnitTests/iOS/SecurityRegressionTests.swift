@@ -57,20 +57,20 @@ struct SecurityRegressionTests {
         let alternateJSON = Data(#"{"accessToken":"alternate-token"}"#.utf8)
         let raw = Data(#""raw-token""#.utf8)
 
-        #expect(AuthManager.exchangedToken(from: json) == "nk-token")
-        #expect(AuthManager.exchangedToken(from: alternateJSON) == "alternate-token")
-        #expect(AuthManager.exchangedToken(from: raw) == "raw-token")
+        #expect(SessionTokenParser.exchangedToken(from: json) == "nk-token")
+        #expect(SessionTokenParser.exchangedToken(from: alternateJSON) == "alternate-token")
+        #expect(SessionTokenParser.exchangedToken(from: raw) == "raw-token")
     }
 
     @Test("Token exchange rejects empty or malformed responses")
     func tokenExchangeRejectsInvalidResponses() {
-        #expect(AuthManager.exchangedToken(from: Data()) == nil)
-        #expect(AuthManager.exchangedToken(from: Data("{}".utf8)) == nil)
-        #expect(AuthManager.exchangedToken(from: Data(#"{"token":""}"#.utf8)) == nil)
-        #expect(AuthManager.exchangedToken(from: Data("null".utf8)) == nil)
-        #expect(AuthManager.exchangedToken(from: Data("[]".utf8)) == nil)
-        #expect(AuthManager.exchangedToken(from: Data("42".utf8)) == nil)
-        #expect(AuthManager.exchangedToken(from: Data("<html>error</html>".utf8)) == nil)
+        #expect(SessionTokenParser.exchangedToken(from: Data()) == nil)
+        #expect(SessionTokenParser.exchangedToken(from: Data("{}".utf8)) == nil)
+        #expect(SessionTokenParser.exchangedToken(from: Data(#"{"token":""}"#.utf8)) == nil)
+        #expect(SessionTokenParser.exchangedToken(from: Data("null".utf8)) == nil)
+        #expect(SessionTokenParser.exchangedToken(from: Data("[]".utf8)) == nil)
+        #expect(SessionTokenParser.exchangedToken(from: Data("42".utf8)) == nil)
+        #expect(SessionTokenParser.exchangedToken(from: Data("<html>error</html>".utf8)) == nil)
     }
 
     @Test("API path segments are encoded exactly once")
