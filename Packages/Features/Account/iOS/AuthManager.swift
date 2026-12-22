@@ -50,7 +50,7 @@ final class AuthManager: NSObject {
         }
 
         static let discordClientId = "1447802634621943850"
-        static let redirectUri = "neurokaraoke://auth"
+        static let redirectUri = "twinskaraoke://auth"
     }
 
     override convenience init() {
@@ -239,7 +239,7 @@ final class AuthManager: NSObject {
                 do {
                     return try await webAuthentication.authenticate(
                         using: authorizeURL,
-                        callback: .customScheme("neurokaraoke"),
+                        callback: .customScheme("twinskaraoke"),
                         preferredBrowserSession: .ephemeral,
                         additionalHeaderFields: [:]
                     )

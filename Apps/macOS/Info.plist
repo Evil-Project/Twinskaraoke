@@ -15,10 +15,10 @@
 			<string>org.magnettileman.Twinskaraoke.auth</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<!-- Discord OAuth redirects to neurokaraoke://auth. Without this
+				<!-- Discord OAuth redirects to twinskaraoke://auth. Without this
 				     registration ASWebAuthenticationSession never gets the
 				     callback and sign-in hangs on the consent screen. -->
-				<string>neurokaraoke</string>
+				<string>twinskaraoke</string>
 			</array>
 		</dict>
 	</array>
