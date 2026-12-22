@@ -1006,14 +1006,16 @@ nonisolated enum KaraokeAPIClient {
         retriesNonIdempotentRequest: Bool = false,
         allowsRetry: Bool = true
     ) async throws -> Data {
-        let maxRetries = 3
-        let baseDelay: Duration = .milliseconds(500)
         // `allowsRetry: false` is for fire-and-forget writes whose failure is
         // cosmetic (play counts). Retrying those triples their cost for no user
         // benefit, and they burst when someone skips through a queue.
-        let canRetry = allowsRetry && (retriesNonIdempotentRequest || isIdempotent(request))
+        let policy = APIRequestRetryPolicy(
+            request: request,
+            allowsRetry: allowsRetry,
+            retriesNonIdempotentRequest: retriesNonIdempotentRequest
+        )
 
-        for attempt in 0..<maxRetries {
+        for attempt in 0..<APIRequestRetryPolicy.maxAttempts {
             do {
                 let (data, response) = try await URLSession.shared.data(for: request)
                 guard let httpResponse = response as? HTTPURLResponse else {
@@ -1029,15 +1031,7 @@ nonisolated enum KaraokeAPIClient {
                                                         userInfo: ["requestToken": currentToken])
                     }
 
-                    if canRetry && shouldRetry(statusCode: httpResponse.statusCode) && attempt < maxRetries - 1 {
-                        let delay: Duration
-                        if httpResponse.statusCode == 429,
-                           let retryAfter = retryAfterInterval(from: httpResponse)
-                        {
-                            delay = .seconds(retryAfter)
-                        } else {
-                            delay = backoffDelay(attempt: attempt, baseDelay: baseDelay)
-                        }
+                    if let delay = policy.delay(for: httpResponse, attempt: attempt) {
                         try await Task.sleep(for: delay)
                         continue
                     }
@@ -1045,8 +1039,8 @@ nonisolated enum KaraokeAPIClient {
                 }
                 return data
             } catch let error as URLError {
-                if canRetry && shouldRetry(urlError: error) && attempt < maxRetries - 1 {
-                    try await Task.sleep(for: backoffDelay(attempt: attempt, baseDelay: baseDelay))
+                if let delay = policy.delay(for: error, attempt: attempt) {
+                    try await Task.sleep(for: delay)
                     continue
                 }
                 throw error
@@ -1056,55 +1050,6 @@ nonisolated enum KaraokeAPIClient {
         }
 
         throw APIError.invalidResponse
-    }
-
-    private static func isIdempotent(_ request: URLRequest) -> Bool {
-        guard let method = request.httpMethod?.uppercased() else { return true }
-        return method == "GET" || method == "HEAD" || method == "PUT" || method == "DELETE"
-    }
-
-    // Exponential backoff with up to half a base delay of random jitter so
-    // concurrent retrying clients don't stay in lockstep.
-    private static func backoffDelay(attempt: Int, baseDelay: Duration) -> Duration {
-        baseDelay * Double(1 << attempt) + baseDelay * Double.random(in: 0 ... 0.5)
-    }
-
-    // Retry-After may be delta-seconds or an HTTP-date. The parsed value is
-    // clamped so an absurd header can't park the retry for hours at the call
-    // site.
-    private static let maxRetryAfterInterval: TimeInterval = 300
-
-    private static func retryAfterInterval(from response: HTTPURLResponse) -> TimeInterval? {
-        guard let value = response.value(forHTTPHeaderField: "Retry-After")?
-            .trimmingCharacters(in: .whitespaces)
-        else { return nil }
-        if let seconds = TimeInterval(value), seconds >= 0 {
-            return min(seconds, maxRetryAfterInterval)
-        }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
-        guard let date = formatter.date(from: value) else { return nil }
-        return min(max(0, date.timeIntervalSinceNow), maxRetryAfterInterval)
-    }
-
-    private static func shouldRetry(statusCode: Int) -> Bool {
-        return statusCode == 408 ||
-            statusCode == 429 ||
-            ((500..<600).contains(statusCode) && statusCode != 501)
-    }
-
-    private static func shouldRetry(urlError: URLError) -> Bool {
-        switch urlError.code {
-        case .timedOut,
-             .cannotConnectToHost,
-             .networkConnectionLost,
-             .resourceUnavailable,
-             .badServerResponse:
-            return true
-        default:
-            return false
-        }
     }
 
     private static func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
