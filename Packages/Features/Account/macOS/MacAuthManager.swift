@@ -1,9 +1,7 @@
 import AppKit
 import AuthenticationServices
-import CryptoKit
 import Foundation
 import Observation
-import Security
 
 /// On macOS `ASPresentationAnchor` is an `NSWindow`, where iOS uses a `UIWindow`.
 /// That difference is the whole reason this flow needed porting rather than
@@ -153,14 +151,6 @@ final class MacAuthManager {
 
     private enum Endpoint {
         static var login: String { "\(StorageHost.api)/api/auth/login" }
-        static var nkTokenExchange: String { "\(StorageHost.idk)/api/auth/discord-token" }
-
-        static let discordAuth = "https://discord.com/oauth2/authorize"
-        static let discordToken = "https://discord.com/api/oauth2/token"
-        static let discordUser = "https://discord.com/api/users/@me"
-        static let discordClientId = "1447802634621943850"
-        static let redirectUri = "twinskaraoke://auth"
-        static let callbackScheme = "twinskaraoke"
     }
 
     // nonisolated: referenced from the ASWebAuthenticationSession completion
@@ -188,7 +178,7 @@ final class MacAuthManager {
 
     private func restoreSession() {
         guard let token = CredentialStore.token, !token.isEmpty else { return }
-        let claims = Self.parseJWT(token)
+        let claims = SessionTokenParser.parseJWT(token)
         isLoggedIn = true
         userID = claims?.id
         username = claims?.username
@@ -236,7 +226,7 @@ final class MacAuthManager {
             else { throw AuthError.parse }
 
             try CredentialStore.saveToken(token)
-            let claims = Self.parseJWT(token)
+            let claims = SessionTokenParser.parseJWT(token)
             isLoggedIn = true
             userID = claims?.id ?? trimmed
             self.username = claims?.username ?? trimmed
@@ -265,40 +255,20 @@ final class MacAuthManager {
             guard let anchor = Self.activePresentationAnchor() else {
                 throw AuthError.invalidCallback
             }
-            let verifier = Self.makeVerifier()
-            let state = Self.makeVerifier()
-
-            var components = URLComponents(string: Endpoint.discordAuth)!
-            components.queryItems = [
-                .init(name: "client_id", value: Endpoint.discordClientId),
-                .init(name: "redirect_uri", value: Endpoint.redirectUri),
-                .init(name: "response_type", value: "code"),
-                .init(name: "scope", value: "identify"),
-                .init(name: "code_challenge", value: Self.makeChallenge(verifier)),
-                .init(name: "code_challenge_method", value: "S256"),
-                .init(name: "state", value: state),
-            ]
-            guard let authURL = components.url else { throw AuthError.invalidCallback }
-
-            let callbackURL = try await presentWebAuth(url: authURL, anchor: anchor)
+            guard let login = DiscordOAuth() else { throw AuthError.invalidCallback }
+            let callbackURL = try await presentWebAuth(url: login.authorizationURL, anchor: anchor)
             try Task.checkCancellation()
             guard loginGeneration == generation else { return }
 
-            // Reject a callback whose state doesn't match the one we generated:
-            // that is the CSRF guard PKCE relies on.
-            guard
-                let callback = URLComponents(url: callbackURL, resolvingAgainstBaseURL: false),
-                callback.queryItems?.first(where: { $0.name == "state" })?.value == state,
-                let code = callback.queryItems?.first(where: { $0.name == "code" })?.value
-            else { throw AuthError.invalidCallback }
-
-            let discordToken = try await exchangeDiscordCode(code, verifier: verifier)
+            guard let code = login.code(from: callbackURL) else { throw AuthError.invalidCallback }
+            let service = DiscordOAuthService { try await URLSession.shared.data(for: $0) }
+            let discordToken = try await service.exchange(code: code, verifier: login.verifier)
             try Task.checkCancellation()
             guard loginGeneration == generation else { return }
-            let nkToken = try await exchangeForNKToken(discordToken)
+            let nkToken = try await service.sessionToken(for: discordToken)
             try Task.checkCancellation()
             guard loginGeneration == generation else { return }
-            let profile = try await fetchDiscordProfile(discordToken)
+            let profile = try await service.profile(for: discordToken)
             try Task.checkCancellation()
             guard loginGeneration == generation else { return }
 
@@ -315,7 +285,11 @@ final class MacAuthManager {
             webAuthContextProvider = nil
             // A user-cancelled sheet isn't an error worth showing.
             if case AuthError.cancelled = error { return }
-            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            switch error {
+            case let DiscordOAuthService.Failure.http(status): errorMessage = AuthError.http(status, "").errorDescription
+            case DiscordOAuthService.Failure.parse: errorMessage = AuthError.parse.errorDescription
+            default: errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
         }
     }
 
@@ -326,7 +300,7 @@ final class MacAuthManager {
             return try await withCheckedThrowingContinuation { continuation in
                 webAuthContinuation = continuation
                 let session = ASWebAuthenticationSession(
-                    url: url, callback: .customScheme(Endpoint.callbackScheme)
+                    url: url, callback: .customScheme(DiscordOAuth.callbackScheme)
                 ) { @Sendable [weak self] callbackURL, error in
                     // The system callback may run on an XPC queue.
                     Task { @MainActor [weak self] in
@@ -368,73 +342,6 @@ final class MacAuthManager {
     private func cancelWebAuth() {
         webAuthSession?.cancel()
         finishWebAuth(.failure(CancellationError()))
-    }
-
-    private func exchangeDiscordCode(_ code: String, verifier: String) async throws -> String {
-        var request = URLRequest(url: URL(string: Endpoint.discordToken)!)
-        request.httpMethod = "POST"
-        request.timeoutInterval = Self.requestTimeout
-        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        let redirect = Endpoint.redirectUri
-            .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? Endpoint.redirectUri
-        request.httpBody = """
-            client_id=\(Endpoint.discordClientId)\
-            &grant_type=authorization_code\
-            &code=\(code)\
-            &redirect_uri=\(redirect)\
-            &code_verifier=\(verifier)
-            """.data(using: .utf8)
-
-        let (data, response) = try await URLSession.shared.data(for: request)
-        try Self.check(response, data)
-        guard
-            let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let accessToken = json["access_token"] as? String
-        else { throw AuthError.parse }
-        return accessToken
-    }
-
-    private func exchangeForNKToken(_ discordToken: String) async throws -> String {
-        // nkTokenExchange interpolates StorageHost.idk, which is resolved at
-        // runtime — unlike the literal Discord endpoints, it can be malformed,
-        // and force-unwrapping it would crash rather than surface an error.
-        guard let url = URL(string: Endpoint.nkTokenExchange) else { throw AuthError.parse }
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.timeoutInterval = Self.requestTimeout
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: ["accessToken": discordToken])
-
-        let (data, response) = try await URLSession.shared.data(for: request)
-        try Self.check(response, data)
-        guard let token = Self.exchangedToken(from: data) else { throw AuthError.parse }
-        return token
-    }
-
-    private struct DiscordProfile {
-        let id: String
-        let username: String
-        let avatar: String?
-    }
-
-    private func fetchDiscordProfile(_ token: String) async throws -> DiscordProfile {
-        var request = URLRequest(url: URL(string: Endpoint.discordUser)!)
-        request.timeoutInterval = Self.requestTimeout
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-
-        let (data, response) = try await URLSession.shared.data(for: request)
-        try Self.check(response, data)
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw AuthError.parse
-        }
-        let id = json["id"] as? String ?? ""
-        let name = json["global_name"] as? String ?? json["username"] as? String ?? ""
-        let avatarID = json["avatar"] as? String
-        return DiscordProfile(
-            id: id,
-            username: name,
-            avatar: avatarID.map { "https://cdn.discordapp.com/avatars/\(id)/\($0).png" }
-        )
     }
 
     func logout() {
@@ -554,7 +461,7 @@ final class MacAuthManager {
     private func completeQRSignIn(token: String) {
         // Without readable claims the session would persist with an empty
         // username, so fail loudly rather than half-committing.
-        guard let claims = Self.parseJWT(token) else {
+        guard let claims = SessionTokenParser.parseJWT(token) else {
             qrError = "That sign-in couldn't be completed. Try again."
             qrPhase = .idle
             return
@@ -595,15 +502,6 @@ final class MacAuthManager {
 
     private static let requestTimeout: TimeInterval = 15
 
-    private static func check(_ response: URLResponse, _ data: Data) throws {
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-            throw AuthError.http(
-                (response as? HTTPURLResponse)?.statusCode ?? 0,
-                String(data: data, encoding: .utf8) ?? ""
-            )
-        }
-    }
-
     private static func isCancellation(_ error: Error) -> Bool {
         if error is CancellationError || (error as? URLError)?.code == .cancelled { return true }
         let nsError = error as NSError
@@ -617,72 +515,5 @@ final class MacAuthManager {
         NSApplication.shared.keyWindow
             ?? NSApplication.shared.mainWindow
             ?? NSApplication.shared.windows.first
-    }
-
-    private static func makeVerifier() -> String {
-        var bytes = [UInt8](repeating: 0, count: 64)
-        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
-        return base64URL(Data(bytes))
-    }
-
-    private static func makeChallenge(_ verifier: String) -> String {
-        base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
-    }
-
-    private static func base64URL(_ data: Data) -> String {
-        data.base64EncodedString()
-            .replacingOccurrences(of: "+", with: "-")
-            .replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: "=", with: "")
-    }
-
-    /// The exchange endpoint has returned a bare string, a quoted JSON string
-    /// and an object across versions, so accept all three — same handling as
-    /// `AuthManager.exchangedToken(from:)` on iOS.
-    static func exchangedToken(from data: Data) -> String? {
-        let raw = String(data: data, encoding: .utf8)?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard !raw.isEmpty else { return nil }
-
-        if let json = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) {
-            if let object = json as? [String: Any] {
-                return validatedToken(object["token"] as? String ?? object["accessToken"] as? String)
-            }
-            if let string = json as? String {
-                return validatedToken(string)
-            }
-            return nil
-        }
-        return validatedToken(raw)
-    }
-
-    private static func validatedToken(_ candidate: String?) -> String? {
-        guard let token = candidate?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !token.isEmpty,
-              token.utf8.count <= 8_192
-        else { return nil }
-        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~+/="))
-        guard token.unicodeScalars.allSatisfy({ allowed.contains($0) }) else { return nil }
-        return token
-    }
-
-    /// Same claim URIs the iOS target reads — the token is issued by one server
-    /// for every platform, so the shapes must not drift.
-    private static func parseJWT(_ jwt: String) -> (id: String, username: String, avatar: String?)? {
-        let parts = jwt.split(separator: ".")
-        guard parts.count == 3 else { return nil }
-        var base64 = String(parts[1])
-        base64 += String(repeating: "=", count: (4 - base64.count % 4) % 4)
-        base64 = base64.replacingOccurrences(of: "-", with: "+")
-            .replacingOccurrences(of: "_", with: "/")
-        guard
-            let data = Data(base64Encoded: base64),
-            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { return nil }
-        let id = json["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"] as? String ?? ""
-        let name = json["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"] as? String ?? ""
-        let avatar = (json["urn:discord:avatar"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-        guard !id.isEmpty, !name.isEmpty else { return nil }
-        return (id, name, avatar)
     }
 }
