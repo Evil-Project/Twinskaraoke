@@ -111,12 +111,23 @@ struct HomeView: View {
                             .accessibilityHint(isCurrent ? "Double tap to open the current song." : "Double tap to play this song.")
                         }
                     }
-                } else if homeViewModel.isLoading {
+                } else {
                     Section("Trending") {
-                        HStack {
-                            Spacer()
-                            ProgressView()
-                            Spacer()
+                        if homeViewModel.isLoading {
+                            ProgressView("Loading songs")
+                                .frame(maxWidth: .infinity)
+                        } else if homeViewModel.loadFailed {
+                            Text("Couldn't load songs. Check your connection and try again.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Button("Try Again", systemImage: "arrow.clockwise", action: homeViewModel.fetchTrending)
+                                .buttonStyle(.watchPressable)
+                        } else {
+                            Text("Trending songs will appear here.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }

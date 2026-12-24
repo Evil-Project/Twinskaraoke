@@ -5,14 +5,8 @@ struct HomeView: View {
 
     var body: some View {
         Group {
-            if model.isLoading && model.trending.isEmpty && model.latest.isEmpty {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let error = model.errorMessage, model.trending.isEmpty, model.latest.isEmpty {
-                StateMessage(
-                    systemImage: "exclamationmark.triangle",
-                    title: String(localized: "Couldn't load Home"),
-                    subtitle: error
-                )
+            if model.trending.isEmpty && model.latest.isEmpty {
+                HomeFeedStatus(isLoading: model.isLoading, error: model.errorMessage, retry: reload)
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
@@ -22,6 +16,10 @@ struct HomeView: View {
                         if !model.latest.isEmpty {
                             SongShelf(title: String(localized: "Latest Releases"), songs: model.latest)
                         }
+                        if model.errorMessage != nil || model.isLoading {
+                            HomeFeedNotice(isLoading: model.isLoading, retry: reload)
+                                .padding(.horizontal, 20)
+                        }
                     }
                     .padding(.vertical, 20)
                 }
@@ -30,15 +28,18 @@ struct HomeView: View {
         .navigationTitle("Home")
         .toolbar {
             ToolbarItem {
-                Button {
-                    Task { await model.reload() }
-                } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
-                }
-                .disabled(model.isLoading)
+                Button("Refresh", systemImage: "arrow.clockwise", action: reload)
+                    .disabled(model.isLoading)
             }
         }
         .task { await model.loadIfNeeded() }
+    }
+
+    private func reload() {
+        Task {
+            guard !model.isLoading else { return }
+            await model.reload()
+        }
     }
 }
 
