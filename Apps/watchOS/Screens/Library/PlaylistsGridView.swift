@@ -41,26 +41,18 @@ struct PlaylistsGridView: View {
     @State var viewModel = PlaylistsViewModel()
     @State private var userViewModel = UserPlaylistsViewModel()
     private let auth = WatchAuthManager.shared
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    @AppStorage("nk.respectReducedMotion") private var respectReducedMotion: Bool = true
+    @Environment(\.appReduceMotion) private var reduceMotion
     let columns = [
         GridItem(.flexible(), spacing: 12),
         GridItem(.flexible(), spacing: 12),
     ]
 
-    private var reduceMotion: Bool {
-        AppMotion.reduceMotion(
-            systemReduceMotion: systemReduceMotion,
-            respectPreference: respectReducedMotion
-        )
-    }
-
     private var listAnimation: Animation? {
-        reduceMotion ? nil : .easeInOut(duration: 0.2)
+        reduceMotion ? nil : AppMotion.quick
     }
 
     private var loadingAnimation: Animation? {
-        reduceMotion ? nil : .easeInOut(duration: 0.18)
+        reduceMotion ? nil : AppMotion.snap
     }
 
     var body: some View {

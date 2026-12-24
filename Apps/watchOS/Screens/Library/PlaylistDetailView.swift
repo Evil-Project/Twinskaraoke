@@ -3,27 +3,19 @@ import SwiftUI
 struct PlaylistDetailView: View {
     @State var viewModel: PlaylistDetailViewModel
     @Environment(AudioManager.self) var audioManager
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    @AppStorage("nk.respectReducedMotion") private var respectReducedMotion: Bool = true
+    @Environment(\.appReduceMotion) private var reduceMotion
     @State private var showPlayer = false
     private let auth = WatchAuthManager.shared
     @Environment(\.dismiss) private var dismiss
     let playlistName: String
     let isPersonal: Bool
 
-    private var reduceMotion: Bool {
-        AppMotion.reduceMotion(
-            systemReduceMotion: systemReduceMotion,
-            respectPreference: respectReducedMotion
-        )
-    }
-
     private var listAnimation: Animation? {
-        reduceMotion ? nil : .easeInOut(duration: 0.2)
+        reduceMotion ? nil : AppMotion.quick
     }
 
     private var playbackAnimation: Animation? {
-        reduceMotion ? nil : .easeInOut(duration: 0.18)
+        reduceMotion ? nil : AppMotion.snap
     }
 
     init(playlistID: String, playlistName: String, fallbackSongs: [Song] = [], isPersonal: Bool = false) {

@@ -5,8 +5,6 @@ struct HomeView: View {
     @State var homeViewModel = HomeViewModel()
     private let auth = WatchAuthManager.shared
     private var recents = RecentlyPlayedStore.shared
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    @AppStorage("nk.respectReducedMotion") private var respectReducedMotion: Bool = true
     @State private var path = NavigationPath()
 
     /// Everything this screen can push.
@@ -24,21 +22,6 @@ struct HomeView: View {
         case radio
         case search
         case account
-    }
-
-    private var reduceMotion: Bool {
-        AppMotion.reduceMotion(
-            systemReduceMotion: systemReduceMotion,
-            respectPreference: respectReducedMotion
-        )
-    }
-
-    private var songStateAnimation: Animation? {
-        reduceMotion ? nil : .easeInOut(duration: 0.22)
-    }
-
-    private var playbackAnimation: Animation? {
-        reduceMotion ? nil : .easeInOut(duration: 0.18)
     }
 
     var body: some View {

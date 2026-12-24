@@ -3,18 +3,10 @@ import SwiftUI
 struct RadioView: View {
     private var radio = RadioController.shared
     @Environment(AudioManager.self) var audioManager
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    @AppStorage("nk.respectReducedMotion") private var respectReducedMotion: Bool = true
-
-    private var reduceMotion: Bool {
-        AppMotion.reduceMotion(
-            systemReduceMotion: systemReduceMotion,
-            respectPreference: respectReducedMotion
-        )
-    }
+    @Environment(\.appReduceMotion) private var reduceMotion
 
     private var playbackAnimation: Animation? {
-        reduceMotion ? nil : .easeInOut(duration: 0.18)
+        reduceMotion ? nil : AppMotion.snap
     }
 
     /// The station is only "on" while this app is the one streaming it.

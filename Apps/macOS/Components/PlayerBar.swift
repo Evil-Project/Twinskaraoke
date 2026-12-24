@@ -49,23 +49,30 @@ struct PlayerBar: View {
         VStack(spacing: 4) {
             HStack(spacing: 18) {
                 Button { audio.playPrevious() } label: {
-                    Image(systemName: "backward.fill")
+                    Label("Previous Track", systemImage: "backward.fill")
+                        .labelStyle(.iconOnly)
                 }
+                .help("Previous Track")
                 .disabled(!audio.canPlayPrevious)
 
                 Button { audio.togglePlayPause() } label: {
-                    Image(systemName: playPauseIcon)
+                    Label(audio.isPlaying ? "Pause" : "Play", systemImage: playPauseIcon)
+                        .labelStyle(.iconOnly)
                         .font(.system(size: 22))
                 }
+                .help(audio.isPlaying ? "Pause" : "Play")
                 .disabled(audio.currentSong == nil)
 
                 Button { audio.playNext() } label: {
-                    Image(systemName: "forward.fill")
+                    Label("Next Track", systemImage: "forward.fill")
+                        .labelStyle(.iconOnly)
                 }
+                .help("Next Track")
                 .disabled(!audio.canPlayNext)
 
                 Button { audio.cycleMode() } label: {
-                    Image(systemName: audio.playbackMode.iconName)
+                    Label(audio.playbackMode.label, systemImage: audio.playbackMode.iconName)
+                        .labelStyle(.iconOnly)
                 }
                 .help(audio.playbackMode.label)
             }
@@ -100,6 +107,7 @@ struct PlayerBar: View {
             )
             .controlSize(.mini)
             .disabled(audio.duration <= 0)
+            .accessibilityLabel("Playback position")
 
             Text(Self.timeText(audio.duration))
                 .font(.system(size: 10, design: .monospaced))
@@ -113,12 +121,15 @@ struct PlayerBar: View {
             Image(systemName: "speaker.fill")
                 .font(.system(size: 9))
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             Slider(value: Bindable(audio).volume, in: 0...1)
                 .controlSize(.mini)
                 .frame(width: 80)
+                .accessibilityLabel("Volume")
             Image(systemName: "speaker.wave.3.fill")
                 .font(.system(size: 9))
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
         }
         .frame(maxWidth: 160, alignment: .trailing)
     }
@@ -139,4 +150,10 @@ struct PlayerBar: View {
         let total = Int(seconds.rounded())
         return String(format: "%d:%02d", total / 60, total % 60)
     }
+}
+
+#Preview("Mac Player Bar") {
+    PlayerBar()
+        .environment(MacAudioManager.shared)
+        .frame(width: 900)
 }

@@ -17,18 +17,22 @@ struct SongRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            ZStack {
-                SongArtwork(url: song.rowImageURL, size: 36)
-                if isHovering || isCurrent {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(.black.opacity(0.45))
-                        .frame(width: 36, height: 36)
-                    Image(systemName: isCurrent && audio.isPlaybackRequested ? "pause.fill" : "play.fill")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.white)
+            Button(action: playOrToggle) {
+                ZStack {
+                    SongArtwork(url: song.rowImageURL, size: 36)
+                    if isHovering || isCurrent {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(.black.opacity(0.45))
+                            .frame(width: 36, height: 36)
+                        Image(systemName: isCurrent && audio.isPlaybackRequested ? "pause.fill" : "play.fill")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.white)
+                    }
                 }
             }
-            .onTapGesture(perform: playOrToggle)
+            .buttonStyle(.plain)
+            .accessibilityLabel(isCurrent && audio.isPlaybackRequested ? "Pause" : "Play")
+            .accessibilityHint("Plays or pauses \(song.displayTitle).")
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(song.displayTitle)
@@ -46,8 +50,12 @@ struct SongRow: View {
             Button {
                 favorites.toggle(songID: song.id)
             } label: {
-                Image(systemName: favorites.isFavorite(song.id) ? "heart.fill" : "heart")
-                    .foregroundStyle(favorites.isFavorite(song.id) ? Color.appAccent : .secondary)
+                Label(
+                    favorites.isFavorite(song.id) ? "Remove from favourites" : "Add to favourites",
+                    systemImage: favorites.isFavorite(song.id) ? "heart.fill" : "heart"
+                )
+                .labelStyle(.iconOnly)
+                .foregroundStyle(favorites.isFavorite(song.id) ? Color.appAccent : .secondary)
             }
             .buttonStyle(.plain)
             .opacity(isHovering || favorites.isFavorite(song.id) ? 1 : 0)
@@ -84,19 +92,27 @@ struct StateMessage: View {
     let systemImage: String
     let title: String
     var subtitle: String?
+    var actionTitle: String?
+    var action: (() -> Void)?
 
     var body: some View {
         VStack(spacing: 8) {
             Image(systemName: systemImage)
                 .font(.system(size: 30))
                 .foregroundStyle(.secondary)
-            Text(title)
+                .accessibilityHidden(true)
+            Text(verbatim: title)
                 .font(.headline)
             if let subtitle {
-                Text(subtitle)
+                Text(verbatim: subtitle)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+            }
+            if let actionTitle, let action {
+                Button(actionTitle, action: action)
+                    .controlSize(.regular)
+                    .padding(.top, 6)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -111,9 +127,10 @@ struct SongShelf: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
+            Text(verbatim: title)
                 .font(.title3.weight(.semibold))
                 .padding(.horizontal, 20)
+                .accessibilityAddTraits(.isHeader)
 
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 14) {
@@ -137,30 +154,55 @@ struct SongCard: View {
     @State private var isHovering = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ZStack {
-                SongArtwork(url: song.imageURL, size: 136, cornerRadius: 8)
-                if isHovering {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(.black.opacity(0.4))
-                    Image(systemName: "play.circle.fill")
-                        .font(.system(size: 34))
-                        .foregroundStyle(.white)
+        // A Button rather than onTapGesture so cards stay reachable by keyboard
+        // and VoiceOver, matching `PlaylistCard`.
+        Button {
+            audio.play(song: song, context: context)
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                ZStack {
+                    SongArtwork(url: song.imageURL, size: 136, cornerRadius: 8)
+                    if isHovering {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(.black.opacity(0.4))
+                        Image(systemName: "play.circle.fill")
+                            .font(.system(size: 34))
+                            .foregroundStyle(.white)
+                            .accessibilityHidden(true)
+                    }
                 }
-            }
-            .frame(width: 136, height: 136)
+                .frame(width: 136, height: 136)
 
-            Text(song.displayTitle)
-                .font(.system(size: 12, weight: .medium))
-                .lineLimit(1)
-            Text(song.displayArtist)
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+                Text(song.displayTitle)
+                    .font(.system(size: 12, weight: .medium))
+                    .lineLimit(1)
+                Text(song.displayArtist)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .frame(width: 136, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .frame(width: 136, alignment: .leading)
-        .contentShape(Rectangle())
+        .buttonStyle(.plain)
         .onHover { isHovering = $0 }
-        .onTapGesture { audio.play(song: song, context: context) }
+        .accessibilityLabel(song.displayTitle)
+        .accessibilityValue(song.displayArtist)
+        .accessibilityHint("Plays this song.")
     }
+}
+
+#Preview("Mac Song Shelf & State") {
+    VStack(spacing: 24) {
+        SongShelf(title: String(localized: "Trending This Week"), songs: UIPreviewFixtures.sampleSongs)
+        StateMessage(
+            systemImage: "exclamationmark.triangle",
+            title: String(localized: "Couldn't load Home"),
+            subtitle: String(localized: "Check your connection and try again."),
+            actionTitle: String(localized: "Try Again"),
+            action: {}
+        )
+    }
+    .environment(MacAudioManager.shared)
+    .frame(width: 640, height: 420)
 }

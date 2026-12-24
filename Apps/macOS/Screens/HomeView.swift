@@ -11,7 +11,16 @@ struct HomeView: View {
                 StateMessage(
                     systemImage: "exclamationmark.triangle",
                     title: String(localized: "Couldn't load Home"),
-                    subtitle: error
+                    subtitle: error,
+                    actionTitle: String(localized: "Try Again"),
+                    action: { Task { await model.reload() } }
+                )
+            } else if model.trending.isEmpty && model.latest.isEmpty {
+                StateMessage(
+                    systemImage: "music.note.house",
+                    title: String(localized: "Nothing here yet"),
+                    actionTitle: String(localized: "Try Again"),
+                    action: { Task { await model.reload() } }
                 )
             } else {
                 ScrollView {
@@ -51,6 +60,7 @@ struct SearchView: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
                 TextField("Search songs or artists", text: Bindable(model).query)
                     .textFieldStyle(.plain)
                     .font(.system(size: 14))
@@ -58,9 +68,12 @@ struct SearchView: View {
                     .onChange(of: model.query) { _, _ in model.queryChanged() }
                 if !model.query.isEmpty {
                     Button { model.clear() } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        Label("Clear Search", systemImage: "xmark.circle.fill")
+                            .labelStyle(.iconOnly)
+                            .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
+                    .help("Clear Search")
                 }
                 if model.isSearching {
                     ProgressView().controlSize(.small)
@@ -114,7 +127,13 @@ struct FavoritesView: View {
             } else if model.isLoading && model.songs.isEmpty {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let error = model.errorMessage, model.songs.isEmpty {
-                StateMessage(systemImage: "exclamationmark.triangle", title: String(localized: "Couldn't load"), subtitle: error)
+                StateMessage(
+                    systemImage: "exclamationmark.triangle",
+                    title: String(localized: "Couldn't load"),
+                    subtitle: error,
+                    actionTitle: String(localized: "Try Again"),
+                    action: { Task { await model.reload() } }
+                )
             } else if model.songs.isEmpty {
                 StateMessage(
                     systemImage: "heart",
@@ -144,7 +163,13 @@ struct PlaylistDetailView: View {
             if model.isLoading && model.songs.isEmpty {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let error = model.errorMessage, model.songs.isEmpty {
-                StateMessage(systemImage: "exclamationmark.triangle", title: String(localized: "Couldn't load"), subtitle: error)
+                StateMessage(
+                    systemImage: "exclamationmark.triangle",
+                    title: String(localized: "Couldn't load"),
+                    subtitle: error,
+                    actionTitle: String(localized: "Try Again"),
+                    action: { Task { await model.load(playlistID: playlistID) } }
+                )
             } else if model.songs.isEmpty {
                 StateMessage(systemImage: "music.note.list", title: String(localized: "This playlist is empty"))
             } else {

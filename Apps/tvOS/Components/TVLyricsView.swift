@@ -49,7 +49,7 @@ struct TVLyricsView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollViewReader { proxy in
-                ScrollView(showsIndicators: false) {
+                ScrollView {
                     LazyVStack(alignment: .leading, spacing: 12) {
                         if let first = lyrics.first {
                             TVIntroDots(
@@ -82,7 +82,8 @@ struct TVLyricsView: View {
                     .padding(.horizontal, 8)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .mask(
+                .scrollIndicators(.hidden)
+                .mask {
                     VStack(spacing: 0) {
                         LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
                             .frame(height: 90)
@@ -90,7 +91,7 @@ struct TVLyricsView: View {
                         LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
                             .frame(height: 140)
                     }
-                )
+                }
                 .onChange(of: currentIndex) { _, index in
                     scroll(to: index, proxy: proxy)
                 }
@@ -268,7 +269,16 @@ private struct TVIntroDots: View {
             color: isActive ? .primary : .primary.opacity(0.4)
         )
         .opacity(isActive ? 1 : 0.3)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: isActive)
+        .animation(reduceMotion ? nil : AppMotion.standard, value: isActive)
         .accessibilityLabel("Intro")
     }
+}
+
+#Preview("TV Lyrics") {
+    TVLyricsView(
+        lyrics: UIPreviewFixtures.sampleLyrics,
+        currentTime: 10.5
+    )
+    .padding(48)
+    .background(Color.black)
 }

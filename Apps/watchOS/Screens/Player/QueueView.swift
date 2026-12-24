@@ -9,18 +9,10 @@ struct QueueView: View {
     var showsCurrentSong = true
 
     @Environment(AudioManager.self) var audioManager
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    @AppStorage("nk.respectReducedMotion") private var respectReducedMotion: Bool = true
-
-    private var reduceMotion: Bool {
-        AppMotion.reduceMotion(
-            systemReduceMotion: systemReduceMotion,
-            respectPreference: respectReducedMotion
-        )
-    }
+    @Environment(\.appReduceMotion) private var reduceMotion
 
     private var queueAnimation: Animation? {
-        reduceMotion ? nil : .easeInOut(duration: 0.2)
+        reduceMotion ? nil : AppMotion.quick
     }
 
     var body: some View {
@@ -365,15 +357,7 @@ private struct WatchQueueTransportButton: View {
 private struct WatchQueueProgressRing: View {
     let progress: Double
     let isPlaying: Bool
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    @AppStorage("nk.respectReducedMotion") private var respectReducedMotion: Bool = true
-
-    private var reduceMotion: Bool {
-        AppMotion.reduceMotion(
-            systemReduceMotion: systemReduceMotion,
-            respectPreference: respectReducedMotion
-        )
-    }
+    @Environment(\.appReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -386,7 +370,7 @@ private struct WatchQueueProgressRing: View {
                     style: StrokeStyle(lineWidth: 3, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: progress)
+                .animation(reduceMotion ? nil : AppMotion.quick, value: progress)
             WatchNowPlayingGlyph(isPlaying: isPlaying)
         }
         .frame(width: 28, height: 28)
