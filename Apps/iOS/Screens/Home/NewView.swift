@@ -32,7 +32,7 @@ struct NewView: View {
                         } else {
                             VStack(alignment: .leading, spacing: AM.Spacing.l) {
                                 if viewModel.isShowingSavedContent {
-                                    HomeSavedContentNotice()
+                                    HomeSavedContentNotice(refresh: viewModel.refreshHomeData)
                                 }
                                 newOverview(availableWidth: proxy.size.width)
                             }

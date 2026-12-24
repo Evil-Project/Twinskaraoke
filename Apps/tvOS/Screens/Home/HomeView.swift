@@ -9,11 +9,8 @@ struct HomeView: View {
 
     var body: some View {
         Group {
-            if let error = viewModel.loadError, viewModel.trending.isEmpty {
-                TVLoadErrorState(message: error) { viewModel.fetch() }
-            } else if viewModel.trending.isEmpty && viewModel.isLoading {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if viewModel.trending.isEmpty && viewModel.latest.isEmpty {
+                HomeFeedStatus(isLoading: viewModel.isLoading, error: viewModel.loadError, retry: viewModel.fetch)
             } else {
                 content
             }
@@ -25,9 +22,15 @@ struct HomeView: View {
     private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 56) {
-                shelf(title: String(localized: "Trending"), subtitle: String(localized: "What everyone's singing"), songs: viewModel.trending)
+                if !viewModel.trending.isEmpty {
+                    shelf(title: String(localized: "Trending"), subtitle: String(localized: "What everyone's singing"), songs: viewModel.trending)
+                }
                 if !viewModel.latest.isEmpty {
                     shelf(title: String(localized: "New Releases"), subtitle: String(localized: "Fresh from the catalog"), songs: viewModel.latest)
+                }
+                if viewModel.loadError != nil || viewModel.isLoading {
+                    HomeFeedNotice(isLoading: viewModel.isLoading, retry: viewModel.fetch)
+                        .padding(.horizontal, 80)
                 }
             }
             .padding(.vertical, 60)
@@ -37,6 +40,8 @@ struct HomeView: View {
     private func shelf(title: String, subtitle: String, songs: [Song]) -> some View {
         VStack(alignment: .leading, spacing: 24) {
             TVSectionHeader(title: title, subtitle: subtitle)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, 80)
 
             ScrollView(.horizontal, showsIndicators: false) {

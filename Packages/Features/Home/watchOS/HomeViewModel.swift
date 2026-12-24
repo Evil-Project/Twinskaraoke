@@ -6,6 +6,7 @@ import Observation
 final class HomeViewModel {
     var trending: [Song] = []
     var isLoading = false
+    private(set) var loadFailed = false
 
     func fetchTrending() {
         if AppRuntime.isUITestMode {
@@ -14,6 +15,7 @@ final class HomeViewModel {
         }
         guard !isLoading, trending.isEmpty else { return }
         isLoading = true
+        loadFailed = false
         Task { [weak self] in
             guard let self else { return }
             defer { isLoading = false }
@@ -21,7 +23,7 @@ final class HomeViewModel {
                 let songs = try await KaraokeAPIClient.trendingSongs(take: 10)
                 trending = songs
             } catch {
-                trending = []
+                loadFailed = true
             }
         }
     }
