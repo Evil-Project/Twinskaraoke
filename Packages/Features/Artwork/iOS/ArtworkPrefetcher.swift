@@ -1,6 +1,5 @@
 import Foundation
 import SDWebImage
-import SDWebImageSwiftUI
 
 @MainActor
 struct ArtworkPrefetchSignature: Equatable {
