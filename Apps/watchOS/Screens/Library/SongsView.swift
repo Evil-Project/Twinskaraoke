@@ -3,23 +3,15 @@ import SwiftUI
 struct SongsView: View {
     @State var viewModel = SongsViewModel()
     @Environment(AudioManager.self) var audioManager
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    @AppStorage("nk.respectReducedMotion") private var respectReducedMotion: Bool = true
+    @Environment(\.appReduceMotion) private var reduceMotion
     @State private var showPlayer = false
 
-    private var reduceMotion: Bool {
-        AppMotion.reduceMotion(
-            systemReduceMotion: systemReduceMotion,
-            respectPreference: respectReducedMotion
-        )
-    }
-
     private var listAnimation: Animation? {
-        reduceMotion ? nil : .easeInOut(duration: 0.2)
+        reduceMotion ? nil : AppMotion.quick
     }
 
     private var playbackAnimation: Animation? {
-        reduceMotion ? nil : .easeInOut(duration: 0.18)
+        reduceMotion ? nil : AppMotion.snap
     }
 
     var body: some View {

@@ -10,6 +10,7 @@ import SwiftUI
 struct QRSignInPanel: View {
     let auth: MacAuthManager
     let onUsePassword: () -> Void
+    @Environment(\.appReduceMotion) private var reduceMotion
 
     private let codeSize: CGFloat = 200
 
@@ -78,7 +79,10 @@ struct QRSignInPanel: View {
                             ProgressView()
                         }
                     }
-                    .animation(.easeOut(duration: 0.2), value: auth.qrPhase)
+                    .animation(reduceMotion ? nil : AppMotion.snap, value: auth.qrPhase)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Sign-in QR code")
+                    .accessibilityValue(session.shortCode)
             } else {
                 placeholder { ProgressView() }
             }

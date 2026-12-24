@@ -134,3 +134,12 @@ struct LyricsBouncingDots: View {
         return 0.25
     }
 }
+
+#Preview("Bouncing Dots States") {
+    VStack(spacing: 20) {
+        LyricsBouncingDots(isActive: true, dotSize: 10, color: .appAccent)
+        LyricsBouncingDots(isActive: true, progress: 0.65, dotSize: 12, color: .primary)
+        LyricsBouncingDots(isActive: false, dotSize: 10, color: .secondary)
+    }
+    .padding()
+}

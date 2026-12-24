@@ -10,9 +10,9 @@ struct QueueRow: View {
     @State private var showAddToPlaylist = false
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: AM.Spacing.m) {
             Button(action: onPlay) {
-                HStack(spacing: 12) {
+                HStack(spacing: AM.Spacing.m) {
                     ZStack(alignment: .topLeading) {
                         RemoteArtworkImage(
                             url: audioManager.displayImageURL(for: song, variant: .row),
@@ -139,7 +139,38 @@ struct QueueModeBackground: ViewModifier {
         if isActive {
             content.background(Capsule().fill(Color.appControlActiveFill))
         } else {
-            content.glassEffect(in: Capsule())
+            content.appGlassBackground(in: Capsule(), fallback: .appControlInactiveFill)
         }
     }
+}
+
+#Preview("Queue Controls & Row") {
+    VStack(spacing: AM.Spacing.l) {
+        HStack(spacing: AM.Spacing.m) {
+            QueueModeButton(
+                symbol: "shuffle",
+                isActive: true,
+                accessibilityLabel: "Shuffle",
+                accessibilityValue: "On",
+                action: {}
+            )
+            QueueModeButton(
+                symbol: "repeat",
+                isActive: false,
+                accessibilityLabel: "Repeat",
+                accessibilityValue: "Off",
+                action: {}
+            )
+        }
+        QueueRow(
+            song: UIPreviewFixtures.sampleSong,
+            position: 1,
+            isPlayingNext: true,
+            onPlay: {},
+            onRemove: {}
+        )
+        .environment(AudioPlayerManager.shared)
+    }
+    .padding(AM.Spacing.screenMargin)
+    .musicScreenBackground()
 }

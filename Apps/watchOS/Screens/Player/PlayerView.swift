@@ -103,8 +103,7 @@ struct PlayerView: View {
     private let favorites = FavoritesManager.shared
     private let auth = WatchAuthManager.shared
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    @AppStorage("nk.respectReducedMotion") private var respectReducedMotion: Bool = true
+    @Environment(\.appReduceMotion) private var reduceMotion
     @State private var scrubPosition: Double?
     @State private var page: Page = .nowPlaying
 
@@ -115,15 +114,8 @@ struct PlayerView: View {
         case queue
     }
 
-    private var reduceMotion: Bool {
-        AppMotion.reduceMotion(
-            systemReduceMotion: systemReduceMotion,
-            respectPreference: respectReducedMotion
-        )
-    }
-
     private var playbackAnimation: Animation? {
-        reduceMotion ? nil : .easeInOut(duration: 0.22)
+        reduceMotion ? nil : AppMotion.quick
     }
 
     @State private var showOutputOptions = false

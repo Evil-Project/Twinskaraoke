@@ -63,32 +63,18 @@ nonisolated final class ActiveAnimationClock {
     }
 }
 
-// MARK: - Reduce Motion EnvironmentKey
-
-struct AppReduceMotionKey: EnvironmentKey {
-    static let defaultValue: Bool = false
-}
-
-struct AppReduceEffectsKey: EnvironmentKey {
-    static let defaultValue: Bool = false
-}
+// MARK: - Reduce Motion Environment Values
 
 extension EnvironmentValues {
     /// Whether reduce-motion should be respected, combining the system
     /// accessibility setting with the user's in-app preference.
-    var appReduceMotion: Bool {
-        get { self[AppReduceMotionKey.self] }
-        set { self[AppReduceMotionKey.self] = newValue }
-    }
+    @Entry var appReduceMotion = false
 
     /// Pauses perpetual, decorative effects when Reduce Motion or Low Power
     /// Mode is active, or the device is running hot. Interaction transitions
     /// still use `appReduceMotion`, so Low Power Mode does not make the
     /// interface feel abruptly unanimated.
-    var appReduceEffects: Bool {
-        get { self[AppReduceEffectsKey.self] }
-        set { self[AppReduceEffectsKey.self] = newValue }
-    }
+    @Entry var appReduceEffects = false
 }
 
 extension View {

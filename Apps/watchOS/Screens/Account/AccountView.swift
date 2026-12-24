@@ -5,7 +5,7 @@ struct AccountView: View {
     /// Observe both temporary cache changes and persistent download changes.
     private let audioManager = AudioManager.shared
     private let downloads = WatchDownloads.shared
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.appReduceMotion) private var reduceMotion
     @AppStorage("nk.respectReducedMotion") private var respectReducedMotion: Bool = true
     @AppStorage(AppLanguage.storageKey) private var languageMode: String = AppLanguage.system.rawValue
     @State private var showsFullGuestID = false
@@ -27,13 +27,6 @@ struct AccountView: View {
 
     private func refreshCacheSize() {
         cacheSizeBytes = AudioManager.downloadedAudioSizeBytes(downloads: downloads)
-    }
-
-    private var reduceMotion: Bool {
-        AppMotion.reduceMotion(
-            systemReduceMotion: systemReduceMotion,
-            respectPreference: respectReducedMotion
-        )
     }
 
     var body: some View {
@@ -142,7 +135,7 @@ struct AccountView: View {
             }
         }
         .navigationTitle("Account")
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: showsFullGuestID)
+        .animation(reduceMotion ? nil : AppMotion.snap, value: showsFullGuestID)
         .onAppear(perform: refreshCacheSize)
         .onChange(of: audioManager.cacheRevision) { _, _ in
             refreshCacheSize()

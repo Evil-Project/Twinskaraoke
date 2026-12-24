@@ -124,6 +124,7 @@ private struct WideSongHeroCard: View {
     let song: Song?
     let context: [Song]
     let playlist: Playlist?
+    @ScaledMetric(relativeTo: .title2) private var heroMinHeight: CGFloat = 286
 
     var body: some View {
         Button {
@@ -143,17 +144,17 @@ private struct WideSongHeroCard: View {
                 .allowsHitTesting(false)
 
                 HStack(alignment: .bottom, spacing: AM.Spacing.xl) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text(eyebrow)
+                    VStack(alignment: .leading, spacing: AM.Spacing.s) {
+                        Text(verbatim: eyebrow)
                             .font(AM.Font.eyebrow)
                             .foregroundStyle(.white.opacity(0.72))
                             .textCase(.uppercase)
-                        Text(title)
+                        Text(verbatim: title)
                             .font(AM.Font.screenTitle)
                             .foregroundStyle(.white)
                             .lineLimit(2)
                             .minimumScaleFactor(0.72)
-                        Text(subtitle)
+                        Text(verbatim: subtitle)
                             .font(AM.Font.rowSubtitle)
                             .foregroundStyle(.white.opacity(0.82))
                             .lineLimit(2)
@@ -169,7 +170,7 @@ private struct WideSongHeroCard: View {
                 }
                 .padding(AM.Spacing.xl)
             }
-            .frame(minHeight: 286)
+            .frame(minHeight: heroMinHeight)
             .clipShape(RoundedRectangle(cornerRadius: AM.Radius.hero, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: AM.Radius.hero, style: .continuous)
@@ -177,11 +178,12 @@ private struct WideSongHeroCard: View {
             }
             .amShadow(AM.Shadow.heroIdle)
         }
-        .buttonStyle(PressableButtonStyle(scale: 0.985, dim: 0.88, haptic: .selection))
+        // `play()` triggers the haptic so the style stays silent (no double haptic).
+        .buttonStyle(PressableButtonStyle(scale: 0.985, dim: 0.88, haptic: nil))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(title)
         .accessibilityValue(subtitle)
-        .accessibilityHint(song == nil ? "Featured artwork." : "Plays this song.")
+        .accessibilityHint(song == nil ? String(localized: "Featured artwork.") : String(localized: "Plays this song."))
     }
 
     @ViewBuilder
@@ -218,7 +220,7 @@ private struct WideHeroModuleTitle: View {
     let title: String
 
     var body: some View {
-        Text(title)
+        Text(verbatim: title)
             .font(AM.Font.groupHeader)
             .foregroundStyle(.primary)
             .padding(.bottom, 2)
@@ -249,7 +251,8 @@ private struct WideHeroActionRow: View {
         Button(action: action) {
             WideHeroActionRowContent(systemImage: systemImage, title: title, subtitle: subtitle)
         }
-        .buttonStyle(PressableButtonStyle(scale: 0.98, dim: 0.78, haptic: .selection))
+        // Callers trigger the haptic inside `action`, so keep the style silent.
+        .buttonStyle(PressableButtonStyle(scale: 0.98, dim: 0.78, haptic: nil))
     }
 }
 
@@ -257,26 +260,28 @@ private struct WideHeroActionRowContent: View {
     let systemImage: String
     let title: String
     let subtitle: String
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: AM.Spacing.m) {
             ZStack {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: AM.Radius.thumb, style: .continuous)
                     .fill(Color.appControlInactiveFill)
                 Image(systemName: systemImage)
                     .font(.subheadline.bold())
                     .foregroundStyle(Color.appAccent)
             }
             .frame(width: 44, height: 44)
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                Text(verbatim: title)
                     .font(AM.Font.rowTitle.weight(.semibold))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
-                Text(subtitle)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                Text(verbatim: subtitle)
                     .font(AM.Font.rowSubtitle)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
@@ -285,8 +290,36 @@ private struct WideHeroActionRowContent: View {
                 .frame(width: 44, height: 44)
                 .accessibilityHidden(true)
         }
-        .padding(10)
+        .padding(AM.Spacing.m)
         .background(Color.appSecondaryBackground, in: RoundedRectangle(cornerRadius: AM.Radius.card, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: AM.Radius.card, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+#Preview("Wide Home Hero") {
+    NavigationStack {
+        WideHomeHero(
+            song: UIPreviewFixtures.sampleSong,
+            context: UIPreviewFixtures.sampleSongs,
+            latestRelease: (song: UIPreviewFixtures.secondarySong, context: UIPreviewFixtures.sampleSongs),
+            playlist: UIPreviewFixtures.samplePlaylist,
+            shuffleMix: .madeForYou(UIPreviewFixtures.sampleSongs)
+        )
+        .padding(AM.Spacing.xl)
+        .musicScreenBackground()
+    }
+}
+
+#Preview("Wide New Hero") {
+    NavigationStack {
+        WideNewHero(
+            primary: UIPreviewFixtures.sampleSong,
+            trending: UIPreviewFixtures.sampleSongs,
+            context: UIPreviewFixtures.sampleSongs,
+            playlist: UIPreviewFixtures.samplePlaylist
+        )
+        .padding(AM.Spacing.xl)
+        .musicScreenBackground()
     }
 }

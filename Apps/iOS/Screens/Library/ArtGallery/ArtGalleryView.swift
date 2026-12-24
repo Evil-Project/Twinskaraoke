@@ -52,7 +52,7 @@ struct ArtGalleryView: View {
                     if !topArtists.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             GallerySectionHeader(title: String(localized: "Featured Artists"))
-                            ScrollView(.horizontal, showsIndicators: false) {
+                            ScrollView(.horizontal) {
                                 HStack(alignment: .top, spacing: 14) {
                                     ForEach(topArtists) { artist in
                                         ZoomNavigationLink(id: artist.id, in: zoomNamespace) {
@@ -66,6 +66,7 @@ struct ArtGalleryView: View {
                                 }
                                 .padding(.horizontal, 16)
                             }
+                            .scrollIndicators(.hidden)
                         }
                     }
                     VStack(alignment: .leading, spacing: 12) {

@@ -19,7 +19,9 @@ struct LibraryView: View {
                 StateMessage(
                     systemImage: "exclamationmark.triangle",
                     title: String(localized: "Couldn't load the library"),
-                    subtitle: error
+                    subtitle: error,
+                    actionTitle: String(localized: "Try Again"),
+                    action: { Task { await model.reload() } }
                 )
             } else if model.playlists.isEmpty {
                 StateMessage(systemImage: "books.vertical", title: String(localized: "Nothing here yet"))

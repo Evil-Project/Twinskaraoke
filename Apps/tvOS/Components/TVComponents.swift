@@ -51,7 +51,13 @@ struct MusicArtworkPlaceholder: View {
 /// Animated bars shown over the artwork of the currently playing item.
 struct TVNowPlayingGlyph: View {
     var isPlaying: Bool
+    @Environment(\.appReduceMotion) private var reduceMotion
+    @Environment(\.appReduceEffects) private var reduceEffects
     @State private var animated = false
+
+    private var shouldAnimate: Bool {
+        isPlaying && !reduceMotion && !reduceEffects
+    }
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 3) {
@@ -64,19 +70,19 @@ struct TVNowPlayingGlyph: View {
             }
         }
         .frame(width: 22, height: 18)
-        .onAppear { animated = isPlaying }
-        .onChange(of: isPlaying) { _, newValue in animated = newValue }
+        .onAppear { animated = shouldAnimate }
+        .onChange(of: shouldAnimate) { _, newValue in animated = newValue }
     }
 
     private func barScale(for index: Int) -> CGFloat {
-        guard isPlaying else { return 0.4 }
+        guard shouldAnimate else { return isPlaying ? 0.65 : 0.4 }
         let active: [CGFloat] = [0.95, 0.45, 0.8]
         let resting: [CGFloat] = [0.4, 0.9, 0.35]
         return animated ? active[index] : resting[index]
     }
 
     private func barAnimation(for index: Int) -> Animation? {
-        guard isPlaying else { return .easeOut(duration: 0.2) }
+        guard shouldAnimate else { return reduceMotion ? nil : AppMotion.snap }
         let durations = [0.5, 0.62, 0.54]
         return .easeInOut(duration: durations[index])
             .repeatForever(autoreverses: true)
@@ -122,6 +128,7 @@ struct TVSongCard: View {
         }
         .frame(width: width)
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel(song.title)
         .accessibilityValue(song.artistName)
     }
@@ -309,10 +316,11 @@ struct TVSectionHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title)
+            Text(verbatim: title)
                 .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
             if let subtitle {
-                Text(subtitle)
+                Text(verbatim: subtitle)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -366,4 +374,19 @@ struct TVLoadErrorState: View {
         .frame(maxWidth: 700)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+}
+
+#Preview("TV Components") {
+    VStack(alignment: .leading, spacing: 40) {
+        TVSectionHeader(
+            title: String(localized: "Trending"),
+            subtitle: String(localized: "What everyone's singing")
+        )
+        HStack(spacing: 40) {
+            TVSongCard(song: UIPreviewFixtures.sampleSong, isCurrent: true, isPlaying: true, action: {})
+            TVSongCard(song: UIPreviewFixtures.secondarySong, action: {})
+        }
+        TVSongRow(index: 1, song: UIPreviewFixtures.sampleSong, isCurrent: true, isPlaying: true, action: {})
+    }
+    .padding(60)
 }

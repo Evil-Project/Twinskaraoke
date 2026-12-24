@@ -95,15 +95,12 @@ struct WatchSongArtwork: View {
 
 struct WatchNowPlayingGlyph: View {
     var isPlaying: Bool
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    @AppStorage("nk.respectReducedMotion") private var respectReducedMotion: Bool = true
+    @Environment(\.appReduceMotion) private var reduceMotion
+    @Environment(\.appReduceEffects) private var reduceEffects
     @State private var animated = false
 
-    private var reduceMotion: Bool {
-        AppMotion.reduceMotion(
-            systemReduceMotion: systemReduceMotion,
-            respectPreference: respectReducedMotion
-        )
+    private var shouldAnimate: Bool {
+        isPlaying && !reduceMotion && !reduceEffects
     }
 
     var body: some View {
@@ -119,16 +116,13 @@ struct WatchNowPlayingGlyph: View {
         }
         .frame(width: 12, height: 12)
         .onAppear(perform: syncAnimation)
-        .onChange(of: isPlaying) { _, _ in
-            syncAnimation()
-        }
-        .onChange(of: reduceMotion) { _, _ in
+        .onChange(of: shouldAnimate) { _, _ in
             syncAnimation()
         }
     }
 
     private func syncAnimation() {
-        animated = isPlaying && !reduceMotion
+        animated = shouldAnimate
     }
 
     private func barHeight(for index: Int) -> CGFloat {
@@ -136,15 +130,15 @@ struct WatchNowPlayingGlyph: View {
     }
 
     private func barScale(for index: Int) -> CGFloat {
-        guard isPlaying && !reduceMotion else { return 0.46 }
+        guard shouldAnimate else { return 0.46 }
         let activeScales: [CGFloat] = [0.95, 0.42, 0.78]
         let restingScales: [CGFloat] = [0.38, 0.9, 0.34]
         return animated ? activeScales[index] : restingScales[index]
     }
 
     private func barAnimation(for index: Int) -> Animation? {
-        guard isPlaying, !reduceMotion else {
-            return reduceMotion ? nil : .easeOut(duration: 0.14)
+        guard shouldAnimate else {
+            return reduceMotion ? nil : AppMotion.snap
         }
         let durations = [0.46, 0.58, 0.5]
         return .easeInOut(duration: durations[index])
@@ -277,5 +271,25 @@ struct WatchLoadErrorState: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
         .accessibilityElement(children: .contain)
+    }
+}
+
+#Preview("Watch Song Rows & States") {
+    List {
+        WatchSongRow(
+            song: UIPreviewFixtures.sampleSong,
+            isCurrent: true,
+            isPlaying: true,
+            trailingSystemImage: "pause.fill"
+        )
+        WatchSongRow(
+            song: UIPreviewFixtures.secondarySong,
+            showsDuration: true
+        )
+        WatchEmptyState(
+            systemImage: "music.note",
+            title: String(localized: "No Favorites"),
+            message: String(localized: "Songs you star show up here.")
+        )
     }
 }

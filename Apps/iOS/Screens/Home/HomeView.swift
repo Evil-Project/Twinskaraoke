@@ -276,3 +276,8 @@ struct HomeLoadFailedView: View {
         .accessibilityIdentifier("HomeLoadFailed")
     }
 }
+
+#Preview("Home Load Failed") {
+    HomeLoadFailedView(onRetry: {})
+        .musicScreenBackground()
+}

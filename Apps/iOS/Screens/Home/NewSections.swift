@@ -25,7 +25,7 @@ struct NewFeaturedRail: View {
     var body: some View {
         GeometryReader { proxy in
             let cardWidth = featureCardWidth(for: proxy.size.width)
-            ScrollView(.horizontal, showsIndicators: false) {
+            ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: AM.Spacing.l) {
                     if let latestStream {
                         NewFeatureCard(
@@ -58,6 +58,7 @@ struct NewFeaturedRail: View {
                 }
                 .scrollTargetLayout()
             }
+            .scrollIndicators(.hidden)
             .musicShelfScrolling()
         }
         .trackingWidth(into: $availableWidth)
@@ -244,7 +245,7 @@ struct NewSongRail: View {
                     title,
                     destination: BrowseSongCollectionView(title: title, songs: songs)
                 )
-                ScrollView(.horizontal, showsIndicators: false) {
+                ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: AM.Spacing.l) {
                         ForEach(songs) { song in
                             MusicGridCard(
@@ -256,6 +257,7 @@ struct NewSongRail: View {
                     }
                     .scrollTargetLayout()
                 }
+                .scrollIndicators(.hidden)
                 .musicShelfScrolling()
             }
         }
@@ -322,7 +324,7 @@ struct NewPlaylistRail: View {
                     title,
                     destination: PlaylistListView(title: title, playlists: playlists)
                 )
-                ScrollView(.horizontal, showsIndicators: false) {
+                ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: AM.Spacing.l) {
                         ForEach(playlists) { playlist in
                             ZoomNavigationLink(id: playlist.id, in: zoomNamespace) {
@@ -340,6 +342,7 @@ struct NewPlaylistRail: View {
                     }
                     .scrollTargetLayout()
                 }
+                .scrollIndicators(.hidden)
                 .musicShelfScrolling()
             }
         }
@@ -350,5 +353,24 @@ struct NewPlaylistRail: View {
             accessibilityText: dynamicTypeSize.isAccessibilitySize,
             twoLineTitles: true
         ))
+    }
+}
+
+#Preview("New Song Rail & List Preview") {
+    NavigationStack {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AM.Spacing.xxl) {
+                NewSongRail(
+                    title: String(localized: "New Releases"),
+                    songs: UIPreviewFixtures.sampleSongs
+                )
+                NewSongListPreview(
+                    title: String(localized: "Trending This Week"),
+                    songs: UIPreviewFixtures.sampleSongs
+                )
+            }
+            .padding(.vertical, AM.Spacing.l)
+        }
+        .musicScreenBackground()
     }
 }

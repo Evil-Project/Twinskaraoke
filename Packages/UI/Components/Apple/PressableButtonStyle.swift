@@ -71,3 +71,13 @@ private struct PressableButtonBody: View {
         wasPressed = isPressed
     }
 }
+
+#Preview("Pressable Button Style") {
+    Button("Play Track") {}
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(Color.appAccent, in: Capsule())
+        .foregroundStyle(.white)
+        .buttonStyle(PressableButtonStyle())
+        .padding()
+}

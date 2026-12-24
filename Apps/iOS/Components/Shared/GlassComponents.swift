@@ -161,3 +161,14 @@ struct GlassActionButton: View {
         }
     }
 }
+
+#Preview("Glass Buttons") {
+    HStack(spacing: AM.Spacing.l) {
+        GlassXButton(action: {})
+        GlassCheckmarkButton(action: {})
+        GlassActionButton(action: {}, systemImage: "arrow.down.to.line", accessibilityLabel: "Download")
+        GlassActionButton(action: {}, systemImage: "arrow.down.to.line", isLoading: true, accessibilityLabel: "Downloading")
+    }
+    .padding(AM.Spacing.xl)
+    .musicScreenBackground()
+}

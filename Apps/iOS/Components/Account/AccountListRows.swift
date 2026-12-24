@@ -111,7 +111,7 @@ struct UnlockedBadgesRow: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
-            ScrollView(.horizontal, showsIndicators: false) {
+            ScrollView(.horizontal) {
                 HStack(spacing: 12) {
                     ForEach(badges) { badge in
                         Button {
@@ -128,6 +128,7 @@ struct UnlockedBadgesRow: View {
                 }
                 .padding(.vertical, 2)
             }
+            .scrollIndicators(.hidden)
         }
         .padding(.vertical, 8)
         .sheet(item: $selected) { badge in
@@ -165,9 +166,9 @@ struct BadgeIcon: View {
                 }
             }
             .frame(width: 44, height: 44)
-            .overlay(
+            .overlay {
                 Circle().strokeBorder(ProfileTheme.rarityColor(badge.rarity), lineWidth: 1.5)
-            )
+            }
             Text(badge.name)
                 .font(.caption)
                 .foregroundStyle(.secondary)

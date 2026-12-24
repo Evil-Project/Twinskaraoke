@@ -6,28 +6,42 @@ import ImageIO
 private struct SplashNoticeModifier: ViewModifier {
     @Binding var message: String?
     var revision: Int
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.appReduceMotion) private var reduceMotion
     /// Builds the decorated content using the current splash presentation state.
     func body(content: Content) -> some View {
         content.overlay(alignment: .top) {
             if let message {
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: isSuccess(message) ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                        .foregroundStyle(isSuccess(message) ? Color.green : Color.orange)
-                    Text(message).font(.callout).fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("SplashStudio.Status")
+                Button {
+                    self.message = nil
+                } label: {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: isSuccess(message) ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                            .foregroundStyle(isSuccess(message) ? Color.green : Color.orange)
+                            .accessibilityHidden(true)
+                        Text(message)
+                            .font(.callout)
+                            .foregroundStyle(.primary)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("SplashStudio.Status")
+                    }
+                    .padding(AM.Spacing.l)
+                    .frame(maxWidth: 520, alignment: .leading)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: AM.Radius.sheet))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: AM.Radius.sheet)
+                            .strokeBorder(Color.appDivider)
+                    }
+                    .amShadow(AM.Shadow.card)
                 }
-                .padding(16).frame(maxWidth: 520)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22))
-                .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.primary.opacity(0.08)))
-                .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
-                .padding(.horizontal, 20).padding(.top, 12)
-                .onTapGesture { self.message = nil }
-                .accessibilityElement(children: .contain)
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .buttonStyle(.plain)
+                .padding(.horizontal, AM.Spacing.xl)
+                .padding(.top, AM.Spacing.m)
+                .accessibilityHint("Dismisses this notice.")
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: message)
+        .animation(reduceMotion ? AppMotion.crossFade : AppMotion.snap, value: message)
         .task(id: "\(revision)-\(message ?? "")") {
             guard let notice = message else { return }
             AccessibilityNotification.Announcement(notice).post()

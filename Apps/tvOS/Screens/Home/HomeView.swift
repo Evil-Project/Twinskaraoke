@@ -14,6 +14,12 @@ struct HomeView: View {
             } else if viewModel.trending.isEmpty && viewModel.isLoading {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if viewModel.trending.isEmpty && viewModel.latest.isEmpty {
+                TVEmptyState(
+                    systemImage: "music.note.house",
+                    title: String(localized: "Nothing here yet"),
+                    message: String(localized: "Trending songs and new releases will appear here.")
+                )
             } else {
                 content
             }
@@ -39,7 +45,7 @@ struct HomeView: View {
             TVSectionHeader(title: title, subtitle: subtitle)
                 .padding(.horizontal, 80)
 
-            ScrollView(.horizontal, showsIndicators: false) {
+            ScrollView(.horizontal) {
                 LazyHStack(spacing: 40) {
                     ForEach(songs) { song in
                         let isCurrent = audioManager.currentSong?.id == song.id
@@ -58,6 +64,7 @@ struct HomeView: View {
                 .padding(.horizontal, 80)
                 .padding(.vertical, 20)
             }
+            .scrollIndicators(.hidden)
         }
     }
 }
