@@ -7,17 +7,22 @@ struct WideHomeHero: View {
     let playlist: Playlist?
     let shuffleMix: HomeShuffleMix?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(alignment: .top, spacing: AM.Spacing.xxl) {
-            WideSongHeroCard(
-                eyebrow: String(localized: "Listen Now"),
-                title: song?.title ?? playlist?.name ?? "Twinskaraoke",
-                subtitle: song?.displayArtist.isEmpty == false ? song?.displayArtist ?? "" : String(localized: "Fresh karaoke picks for your next session"),
-                song: song,
-                context: context,
-                playlist: playlist
-            )
-            .frame(minWidth: 0, maxWidth: .infinity)
+        let stack = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AM.Spacing.l))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: AM.Spacing.xxl))
+        stack {
+            if let song {
+                WideSongHeroCard(
+                    eyebrow: String(localized: "Listen Now"),
+                    subtitle: song.displayArtist.isEmpty ? String(localized: "Fresh karaoke picks for your next session") : song.displayArtist,
+                    song: song,
+                    context: context
+                )
+                .frame(minWidth: 0, maxWidth: .infinity)
+            }
 
             VStack(alignment: .leading, spacing: AM.Spacing.m) {
                 WideHeroModuleTitle(title: String(localized: "Start Here"))
@@ -52,9 +57,11 @@ struct WideHomeHero: View {
                     }
                 }
             }
-            .frame(width: AM.Layout.wideInspectorWidth, alignment: .topLeading)
+            .frame(
+                maxWidth: song == nil || dynamicTypeSize.isAccessibilitySize ? .infinity : AM.Layout.wideInspectorWidth,
+                alignment: .topLeading
+            )
         }
-        .frame(minHeight: 286)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("Home.WideHero")
     }
@@ -78,20 +85,27 @@ struct WideNewHero: View {
     let context: [Song]
     let playlist: Playlist?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(alignment: .top, spacing: AM.Spacing.xxl) {
-            WideSongHeroCard(
-                eyebrow: String(localized: "New Music"),
-                title: primary?.title ?? String(localized: "New"),
-                subtitle: primary?.displayArtist.isEmpty == false ? primary?.displayArtist ?? "" : String(localized: "The newest songs and latest releases"),
-                song: primary,
-                context: context,
-                playlist: playlist
-            )
-            .frame(minWidth: 0, maxWidth: .infinity)
+        let stack = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AM.Spacing.l))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: AM.Spacing.xxl))
+        stack {
+            if let primary {
+                WideSongHeroCard(
+                    eyebrow: String(localized: "New Music"),
+                    subtitle: primary.displayArtist.isEmpty ? String(localized: "The newest songs and latest releases") : primary.displayArtist,
+                    song: primary,
+                    context: context
+                )
+                .frame(minWidth: 0, maxWidth: .infinity)
+            }
 
             VStack(alignment: .leading, spacing: AM.Spacing.m) {
-                WideHeroModuleTitle(title: String(localized: "Fresh Picks"))
+                if primary != nil || !trending.isEmpty || playlist != nil {
+                    WideHeroModuleTitle(title: String(localized: "Fresh Picks"))
+                }
                 if let primary {
                     WideHeroSongRow(song: primary, context: context, label: String(localized: "Featured Release"))
                 }
@@ -109,9 +123,11 @@ struct WideNewHero: View {
                     .buttonStyle(PressableButtonStyle(scale: 0.98, dim: 0.78, haptic: .selection))
                 }
             }
-            .frame(width: AM.Layout.wideInspectorWidth, alignment: .topLeading)
+            .frame(
+                maxWidth: primary == nil || dynamicTypeSize.isAccessibilitySize ? .infinity : AM.Layout.wideInspectorWidth,
+                alignment: .topLeading
+            )
         }
-        .frame(minHeight: 286)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("New.WideHero")
     }
@@ -119,18 +135,20 @@ struct WideNewHero: View {
 
 private struct WideSongHeroCard: View {
     let eyebrow: String
-    let title: String
     let subtitle: String
-    let song: Song?
+    let song: Song
     let context: [Song]
-    let playlist: Playlist?
 
     var body: some View {
-        Button {
-            play()
-        } label: {
+        Button(action: play) {
             ZStack(alignment: .bottomLeading) {
-                heroArtwork
+                RemoteArtworkImage(
+                    url: song.imageURL,
+                    cornerRadius: 0,
+                    contentMode: .fill,
+                    lowResURL: song.thumbnailURL
+                )
+                .allowsHitTesting(false)
                 LinearGradient(
                     colors: [
                         Color.black.opacity(0.08),
@@ -143,17 +161,17 @@ private struct WideSongHeroCard: View {
                 .allowsHitTesting(false)
 
                 HStack(alignment: .bottom, spacing: AM.Spacing.xl) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text(eyebrow)
+                    VStack(alignment: .leading, spacing: AM.Spacing.s) {
+                        Text(verbatim: eyebrow)
                             .font(AM.Font.eyebrow)
                             .foregroundStyle(.white.opacity(0.72))
                             .textCase(.uppercase)
-                        Text(title)
+                        Text(verbatim: song.title)
                             .font(AM.Font.screenTitle)
                             .foregroundStyle(.white)
                             .lineLimit(2)
                             .minimumScaleFactor(0.72)
-                        Text(subtitle)
+                        Text(verbatim: subtitle)
                             .font(AM.Font.rowSubtitle)
                             .foregroundStyle(.white.opacity(0.82))
                             .lineLimit(2)
@@ -161,6 +179,7 @@ private struct WideSongHeroCard: View {
                     Spacer(minLength: AM.Spacing.l)
                     Image(systemName: "play.fill")
                         .font(AM.Font.groupHeader)
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                         .foregroundStyle(.black)
                         .frame(width: 54, height: 54)
                         .background(.white, in: Circle())
@@ -177,37 +196,16 @@ private struct WideSongHeroCard: View {
             }
             .amShadow(AM.Shadow.heroIdle)
         }
-        .buttonStyle(PressableButtonStyle(scale: 0.985, dim: 0.88, haptic: .selection))
+        .buttonStyle(PressableButtonStyle(scale: 0.985, dim: 0.88, haptic: nil))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(title)
+        .accessibilityLabel(song.title)
         .accessibilityValue(subtitle)
-        .accessibilityHint(song == nil ? "Featured artwork." : "Plays this song.")
-    }
-
-    @ViewBuilder
-    private var heroArtwork: some View {
-        if let song {
-            RemoteArtworkImage(
-                url: song.imageURL,
-                cornerRadius: 0,
-                contentMode: .fill,
-                lowResURL: song.thumbnailURL
-            )
-            .allowsHitTesting(false)
-        } else if let playlist {
-            PlaylistArtwork(playlist: playlist, cornerRadius: 0)
-                .allowsHitTesting(false)
-        } else {
-            MusicArtworkPlaceholder(cornerRadius: 0)
-                .allowsHitTesting(false)
-        }
+        .accessibilityHint("Plays this song.")
     }
 
     private func play() {
-        if let song {
-            AppHaptic.selection.play()
-            AudioPlayerManager.shared.play(song: song, context: context.isEmpty ? [song] : context)
-        }
+        AppHaptic.selection.play()
+        AudioPlayerManager.shared.play(song: song, context: context.isEmpty ? [song] : context)
     }
 }
 
@@ -218,7 +216,7 @@ private struct WideHeroModuleTitle: View {
     let title: String
 
     var body: some View {
-        Text(title)
+        Text(verbatim: title)
             .font(AM.Font.groupHeader)
             .foregroundStyle(.primary)
             .padding(.bottom, 2)
@@ -247,9 +245,9 @@ private struct WideHeroActionRow: View {
 
     var body: some View {
         Button(action: action) {
-            WideHeroActionRowContent(systemImage: systemImage, title: title, subtitle: subtitle)
+            WideHeroActionRowContent(systemImage: systemImage, title: title, subtitle: subtitle, showsChevron: false)
         }
-        .buttonStyle(PressableButtonStyle(scale: 0.98, dim: 0.78, haptic: .selection))
+        .buttonStyle(PressableButtonStyle(scale: 0.98, dim: 0.78, haptic: nil))
     }
 }
 
@@ -257,35 +255,40 @@ private struct WideHeroActionRowContent: View {
     let systemImage: String
     let title: String
     let subtitle: String
+    var showsChevron = true
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: AM.Spacing.m) {
             ZStack {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: AM.Radius.card, style: .continuous)
                     .fill(Color.appControlInactiveFill)
                 Image(systemName: systemImage)
-                    .font(.subheadline.bold())
+                    .font(AM.Font.rowCompactTitle.bold())
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .foregroundStyle(Color.appAccent)
             }
             .frame(width: 44, height: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: AM.Spacing.xs) {
+                Text(verbatim: title)
                     .font(AM.Font.rowTitle.weight(.semibold))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
-                Text(subtitle)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                Text(verbatim: subtitle)
                     .font(AM.Font.rowSubtitle)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(AM.Font.chevron)
-                .foregroundStyle(.tertiary)
-                .frame(width: 44, height: 44)
-                .accessibilityHidden(true)
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(AM.Font.chevron)
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
         }
-        .padding(10)
+        .padding(AM.Spacing.m)
         .background(Color.appSecondaryBackground, in: RoundedRectangle(cornerRadius: AM.Radius.card, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: AM.Radius.card, style: .continuous))
     }

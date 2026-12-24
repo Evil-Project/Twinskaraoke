@@ -47575,48 +47575,56 @@
     "Show Update Walkthrough for This Release" : {
 
     },
-    "Showing what was saved on this device. Pull down to try again." : {
+    "homeSavedContent" : {
+      "comment" : "The Home or New feed is showing a saved copy after a refresh failed.",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du siehst, was auf diesem Gerät gespeichert ist. Zum erneuten Versuchen nach unten ziehen."
+            "value" : "Du siehst, was auf diesem Gerät gespeichert ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Showing what was saved on this device."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Näytetään tälle laitteelle tallennettu sisältö. Yritä uudelleen vetämällä alas."
+            "value" : "Näytetään tälle laitteelle tallennettu sisältö."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Affichage du contenu enregistré sur cet appareil. Tirez vers le bas pour réessayer."
+            "value" : "Affichage du contenu enregistré sur cet appareil."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このデバイスに保存された内容を表示しています。下に引いてもう一度お試しください。"
+            "value" : "このデバイスに保存された内容を表示しています。"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показано вміст, збережений на цьому пристрої. Потягніть униз, щоб повторити."
+            "value" : "Показано вміст, збережений на цьому пристрої."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在显示此设备上保存的内容。下拉以重试。"
+            "value" : "正在显示此设备上保存的内容。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在顯示此裝置上儲存的內容。下拉以重試。"
+            "value" : "正在顯示此裝置上儲存的內容。"
           }
         }
       }
