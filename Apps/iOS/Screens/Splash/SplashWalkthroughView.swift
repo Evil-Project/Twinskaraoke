@@ -187,6 +187,7 @@ struct SplashWalkthroughView: View {
 /// Short slides, which fit, keep a hard edge so nothing at their foot fades.
 private struct SplashSlideScrollView<Content: View>: View {
     @ViewBuilder let content: Content
+    @Environment(\.appReduceMotion) private var reduceMotion
     @State private var hasMoreBelow = false
 
     var body: some View {
@@ -209,7 +210,7 @@ private struct SplashSlideScrollView<Content: View>: View {
                 )
                 .frame(height: 36)
             }
-            .animation(.easeInOut(duration: 0.2), value: hasMoreBelow)
+            .animation(reduceMotion ? nil : AppMotion.snap, value: hasMoreBelow)
         }
     }
 }

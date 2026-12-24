@@ -1005,11 +1005,9 @@ struct SearchResultRow: View {
     let onPlay: () -> Void
 
     var body: some View {
-        SongRow(
-            song: song,
-            size: .regular,
-            trailing: isPending ? AnyView(ProgressView().controlSize(.small)) : nil
-        )
+        SongRow(song: song, size: .regular, showsCustomTrailing: isPending) {
+            ProgressView().controlSize(.small)
+        }
         .songRowAccessibility(song: song, isPending: isPending, onPlay: onPlay)
     }
 }

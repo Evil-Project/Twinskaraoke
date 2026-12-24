@@ -59,7 +59,7 @@ struct LyricsView: View {
             // `ForEach`, the binary search ran again for every row built.
             let currentIndex = currentIndex
             ScrollViewReader { proxy in
-                ScrollView(showsIndicators: false) {
+                ScrollView {
                     LazyVStack(alignment: .leading, spacing: 8) {
                         Spacer().frame(height: 0)
                         if let first = lyrics.first {
@@ -110,7 +110,8 @@ struct LyricsView: View {
                     }
                     .padding(.horizontal, 28)
                 }
-                .mask(
+                .scrollIndicators(.hidden)
+                .mask {
                     VStack(spacing: 0) {
                         LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
                             .frame(height: 12)
@@ -118,7 +119,7 @@ struct LyricsView: View {
                         LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
                             .frame(height: 60)
                     }
-                )
+                }
                 .onChange(of: ScrollTarget(index: currentIndex, isLive: isLive)) { old, new in
                     guard new.isLive else { return }
                     let animated = old.isLive
@@ -458,6 +459,15 @@ private struct IntroDots: View {
             color: isActive ? .primary : .primary.opacity(0.4)
         )
         .opacity(isActive ? 1.0 : 0.3)
-        .animation(reduceMotion ? nil : AppMotion.easeInOut(duration: 0.4), value: isActive)
+        .animation(reduceMotion ? nil : AppMotion.standard, value: isActive)
     }
+}
+
+#Preview("Lyrics View") {
+    LyricsView(
+        lyrics: UIPreviewFixtures.sampleLyrics,
+        currentTime: 10.5,
+        onSeek: { _ in }
+    )
+    .musicScreenBackground()
 }

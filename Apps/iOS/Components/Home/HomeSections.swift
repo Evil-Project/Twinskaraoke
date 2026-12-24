@@ -30,7 +30,7 @@ struct PlaylistCarousel: View {
                     ),
                     horizontalPadding: horizontalPadding
                 )
-                ScrollView(.horizontal, showsIndicators: false) {
+                ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: AM.Spacing.l) {
                         ForEach(playlists) { playlist in
                             ZoomNavigationLink(id: playlist.id, in: zoomNamespace) {
@@ -54,6 +54,7 @@ struct PlaylistCarousel: View {
                     }
                     .scrollTargetLayout()
                 }
+                .scrollIndicators(.hidden)
                 .musicShelfScrolling(horizontalMargin: horizontalPadding)
             }
         }
@@ -96,7 +97,7 @@ struct HomeSongSection: View {
                     destination: BrowseSongCollectionView(title: title, songs: songs),
                     horizontalPadding: horizontalPadding
                 )
-                ScrollView(.horizontal, showsIndicators: false) {
+                ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: AM.Spacing.l) {
                         ForEach(songs) { song in
                             MusicGridCard(
@@ -109,6 +110,7 @@ struct HomeSongSection: View {
                     }
                     .scrollTargetLayout()
                 }
+                .scrollIndicators(.hidden)
                 .musicShelfScrolling(horizontalMargin: horizontalPadding)
             }
         }
@@ -217,5 +219,24 @@ struct LatestSingleSection: View {
     private func play() {
         AppHaptic.selection.play()
         AudioPlayerManager.shared.play(song: song, context: context)
+    }
+}
+
+#Preview("Home Sections") {
+    NavigationStack {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AM.Spacing.xxl) {
+                HomeSongSection(
+                    title: String(localized: "Made for You"),
+                    songs: UIPreviewFixtures.sampleSongs
+                )
+                LatestSingleSection(
+                    song: UIPreviewFixtures.sampleSong,
+                    context: UIPreviewFixtures.sampleSongs
+                )
+            }
+            .padding(.vertical, AM.Spacing.l)
+        }
+        .musicScreenBackground()
     }
 }

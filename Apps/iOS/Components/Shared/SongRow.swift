@@ -83,12 +83,13 @@ enum SongRowSize {
     }
 }
 
-struct SongRow: View {
+struct SongRow<Trailing: View>: View {
     let song: Song
     let size: SongRowSize
 
     var showsArtwork: Bool = true
-    var trailing: AnyView?
+    private let showsCustomTrailing: Bool
+    private let trailing: Trailing
     private let playback = PlaybackRowState.shared
     @State private var downloadState: SongDownloadRowState
     @State private var showAddToPlaylist = false
@@ -99,12 +100,14 @@ struct SongRow: View {
         song: Song,
         size: SongRowSize,
         showsArtwork: Bool = true,
-        trailing: AnyView? = nil
+        showsCustomTrailing: Bool = true,
+        @ViewBuilder trailing: () -> Trailing
     ) {
         self.song = song
         self.size = size
         self.showsArtwork = showsArtwork
-        self.trailing = trailing
+        self.showsCustomTrailing = showsCustomTrailing
+        self.trailing = trailing()
         _downloadState = State(initialValue: SongDownloadRowState(songID: song.id))
     }
 
@@ -153,13 +156,14 @@ struct SongRow: View {
             .overlay { SongRowSpokenDuration(status: downloadState.status, durationText: song.durationText) }
             Spacer()
             SongRowStatusAccessory(status: downloadState.status, durationText: song.durationText)
-            if let trailing {
+            if showsCustomTrailing {
                 trailing
             } else {
                 Menu {
                     songActions
                 } label: {
-                    Image(systemName: "ellipsis")
+                    Label("More Actions", systemImage: "ellipsis")
+                        .labelStyle(.iconOnly)
                         .font(.headline)
                         .foregroundStyle(.secondary)
                         .frame(width: 44, height: 44)
@@ -191,6 +195,23 @@ struct SongRow: View {
 
     private var statusAnimation: Animation? {
         reduceMotion ? nil : AppMotion.quick
+    }
+}
+
+extension SongRow where Trailing == EmptyView {
+    init(
+        song: Song,
+        size: SongRowSize,
+        showsArtwork: Bool = true
+    ) {
+        self.init(
+            song: song,
+            size: size,
+            showsArtwork: showsArtwork,
+            showsCustomTrailing: false
+        ) {
+            EmptyView()
+        }
     }
 }
 
@@ -473,4 +494,17 @@ extension View {
     ) -> some View {
         modifier(SongRowAccessibilityModifier(song: song, isPending: isPending, onPlay: onPlay))
     }
+}
+
+#Preview("SongRow & MusicGridCard") {
+    VStack(alignment: .leading, spacing: AM.Spacing.l) {
+        SongRow(song: UIPreviewFixtures.sampleSong, size: .regular)
+        SongRow(song: UIPreviewFixtures.secondarySong, size: .compact)
+        HStack(spacing: AM.Spacing.l) {
+            MusicGridCard(song: UIPreviewFixtures.sampleSong, context: UIPreviewFixtures.sampleSongs)
+            MusicGridCard(song: UIPreviewFixtures.secondarySong, context: UIPreviewFixtures.sampleSongs)
+        }
+    }
+    .padding(AM.Spacing.screenMargin)
+    .musicScreenBackground()
 }
