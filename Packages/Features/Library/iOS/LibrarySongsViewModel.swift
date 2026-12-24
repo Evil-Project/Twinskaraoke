@@ -83,7 +83,7 @@ final class LibrarySongsViewModel {
                 found = []
             }
             guard !Task.isCancelled, let self else { return }
-            remoteResults = found.filter { !Self.isPlaceholder($0) }
+            remoteResults = found.filter { !$0.isStreamPlaceholder }
             remoteQuery = query
             isSearchingRemotely = false
             remoteSearchTask = nil
@@ -118,10 +118,6 @@ final class LibrarySongsViewModel {
         case .duration:
             songs.sorted { $0.duration < $1.duration }
         }
-    }
-
-    private static func isPlaceholder(_ song: Song) -> Bool {
-        song.title.localizedCaseInsensitiveContains("Temporary Stream Audio")
     }
 
     private func rebuildDisplayedSongs() {
@@ -259,7 +255,7 @@ final class LibrarySongsViewModel {
             return
         }
 
-        guard let decoded = Self.decodeSongs(from: data) else {
+        guard let data, let decoded = try? KaraokeAPIClient.decodeSongSearchPage(from: data).songs else {
             DebugLogger.log("Library songs decode failed", category: .network)
             if replace, songs.isEmpty {
                 hasLoaded = true
@@ -267,8 +263,7 @@ final class LibrarySongsViewModel {
             }
             return
         }
-        let filtered = decoded.filter { !Self.isPlaceholder($0) }
-        let pageSongs = filtered.isEmpty ? decoded : filtered
+        let pageSongs = decoded.droppingStreamPlaceholdersIfPossible()
 
         if replace {
             songs = pageSongs
@@ -291,14 +286,6 @@ final class LibrarySongsViewModel {
             reason: replace ? "library songs initial" : "library songs page",
             variant: .row
         )
-    }
-
-    private static func decodeSongs(from data: Data?) -> [Song]? {
-        guard let data else { return nil }
-        if let decoded = try? JSONDecoder().decode(SearchResponse.self, from: data) {
-            return decoded.items
-        }
-        return SongPayloadDecoder.decodeSongs(from: data)
     }
 
     deinit {

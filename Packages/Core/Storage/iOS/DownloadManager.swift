@@ -1,6 +1,6 @@
 import Foundation
 import Network
-import SwiftUI
+import class UIKit.UIApplication
 import Observation
 
 // Called from URLSession completion handlers off the main actor; NSLock-guarded.

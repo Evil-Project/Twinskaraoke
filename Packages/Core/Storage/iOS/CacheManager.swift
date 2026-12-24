@@ -1,5 +1,4 @@
 import Foundation
-import SDWebImageSwiftUI
 import Observation
 
 @MainActor
@@ -121,16 +120,11 @@ final class CacheManager {
     }
 
     func clearImageCache(completion: @escaping @MainActor @Sendable (Bool) -> Void = { _ in }) {
-        SDImageCache.shared.clearMemory()
-        SDImageCache.shared.clearDisk { [weak self] in
-            let remainingSize = UInt64(SDImageCache.shared.totalDiskSize())
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                FallbackArtProvider.shared.resetBindings()
-                imageCacheSize = remainingSize
-                completion(remainingSize == 0)
-                DebugLogger.log("Image cache cleared", category: .cache)
-            }
+        ArtworkImageCache.clear { [weak self] remainingSize in
+            guard let self else { return }
+            imageCacheSize = remainingSize
+            completion(remainingSize == 0)
+            DebugLogger.log("Image cache cleared", category: .cache)
         }
     }
 
@@ -228,32 +222,29 @@ final class CacheManager {
         directories: (music: URL, lyrics: URL)
     ) -> (image: UInt64?, music: UInt64?, lyrics: UInt64?) {
         (
-            image: UInt64(SDImageCache.shared.totalDiskSize()),
+            image: ArtworkImageCache.diskSize(),
             music: directorySize(at: directories.music),
             lyrics: directorySize(at: directories.lyrics)
         )
     }
 
     private nonisolated func enforceImageCacheLimitsBlocking() -> UInt64 {
-        let sdCache = SDImageCache.shared
-        let diskSize = UInt64(sdCache.totalDiskSize())
+        let diskSize = ArtworkImageCache.diskSize()
 
         if diskSize > Self.imageCacheLimit {
             DebugLogger.log(
                 "Image cache \(formatBytes(diskSize)) exceeds limit \(formatBytes(Self.imageCacheLimit)), clearing oldest",
                 category: .cache
             )
-            // SDWebImage prunes its own tree against the maxDiskSize set in
-            // ImageCacheConfig; a manual eviction walk here would race that
-            // I/O. Wait for the pass so the published size is post-evict.
+            // Wait on the maintenance queue so we publish the post-eviction size.
             let evictionDone = DispatchSemaphore(value: 0)
-            sdCache.deleteOldFiles {
+            ArtworkImageCache.prune {
                 evictionDone.signal()
             }
             evictionDone.wait()
         }
 
-        return UInt64(sdCache.totalDiskSize())
+        return ArtworkImageCache.diskSize()
     }
 
     private nonisolated func enforceMusicCacheLimitsBlocking(
@@ -305,7 +296,7 @@ final class CacheManager {
         var prunedCount = 0
         prunedCount += pruneOldSongDirectories(in: directories.music, olderThan: cutoff)
         prunedCount += pruneOldFiles(in: directories.lyrics, olderThan: cutoff)
-        SDImageCache.shared.deleteOldFiles(completionBlock: nil)
+        ArtworkImageCache.prune()
         return prunedCount
     }
 

@@ -62,7 +62,7 @@ final class PlaylistListLoader {
             let data = try await fetchData(request)
             try Task.checkCancellation()
             let page = try JSONDecoder().decode(LossyArray<PlaylistListItem>.self, from: data)
-            searchResults = page.elements.map { $0.asPlaylist() }
+            searchResults = page.elements.map(\.playlist)
                 .filter { $0.name.localizedCaseInsensitiveContains(query) }
             searchedQuery = query
             isSearching = false
@@ -133,7 +133,7 @@ final class PlaylistListLoader {
                 }
                 // Malformed top-level responses must not disable retries.
                 let page = try JSONDecoder().decode(LossyArray<PlaylistListItem>.self, from: data)
-                let items = page.elements.map { $0.asPlaylist() }
+                let items = page.elements.map(\.playlist)
                 nextOffset = startIndex + page.sourceCount
                 var existing = Set(playlists.map(\.id))
                 playlists += items.filter { existing.insert($0.id).inserted }

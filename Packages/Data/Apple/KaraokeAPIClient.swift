@@ -568,20 +568,8 @@ nonisolated enum KaraokeAPIClient {
             sortBy: SongSort.karaokeDate,
             sortDescending: true
         )
-        let decoded = try decodeSongSearchResults(from: data)
-        return Array(droppingStreamPlaceholders(decoded).prefix(take))
-    }
-
-    /// Songs published right after a karaoke stream carry temporary audio and a
-    /// "Temporary Stream Audio" title until a better upload replaces them.
-    /// Charts and shelves leave them out, unless nothing else is left.
-    static func droppingStreamPlaceholders(_ songs: [Song]) -> [Song] {
-        let filtered = songs.filter { !isStreamPlaceholder($0) }
-        return filtered.isEmpty ? songs : filtered
-    }
-
-    static func isStreamPlaceholder(_ song: Song) -> Bool {
-        song.title.localizedCaseInsensitiveContains("Temporary Stream Audio")
+        let decoded = try decodeSongSearchPage(from: data).songs
+        return Array(decoded.droppingStreamPlaceholdersIfPossible().prefix(take))
     }
 
     static func fetchSong(id: String) async throws -> Song {
@@ -684,20 +672,14 @@ nonisolated enum KaraokeAPIClient {
 
     static func searchSongs(query: String, pageSize: Int) async throws -> [Song] {
         let data = try await songSearchData(query: query, pageSize: pageSize)
-        return try decodeSongSearchResults(from: data)
+        return try decodeSongSearchPage(from: data).songs
     }
 
     /// One page of song search results, with the server's total when it sends
     /// one. `page` is 1-based, as the API counts it.
     static func searchSongPage(query: String, page: Int, pageSize: Int) async throws -> SongSearchPage {
         let data = try await songSearchData(query: query, page: page, pageSize: pageSize)
-        if let decoded = try? JSONDecoder().decode(SearchResponse.self, from: data) {
-            return SongSearchPage(songs: decoded.items, totalCount: decoded.totalCount)
-        }
-        if let decoded = SongPayloadDecoder.decodeSongs(from: data) {
-            return SongSearchPage(songs: decoded, totalCount: nil)
-        }
-        throw APIError.decodeFailed
+        return try decodeSongSearchPage(from: data)
     }
 
     static func searchSongItems(query: String, pageSize: Int) async throws -> [SearchSongItem] {
@@ -716,8 +698,8 @@ nonisolated enum KaraokeAPIClient {
     static func mostPlayedSongs(take: Int = 100) async throws -> [Song] {
         // A few spare rows so the chart stays full after placeholders are dropped.
         let data = try await songSearchData(body: mostPlayedSongsBody(pageSize: take + 20))
-        let decoded = try decodeSongSearchResults(from: data)
-        return Array(droppingStreamPlaceholders(decoded).prefix(take))
+        let decoded = try decodeSongSearchPage(from: data).songs
+        return Array(decoded.droppingStreamPlaceholdersIfPossible().prefix(take))
     }
 
     static func mostPlayedSongsBody(pageSize: Int) -> [String: Any] {
@@ -810,22 +792,21 @@ nonisolated enum KaraokeAPIClient {
         await uploadedSongMetadataCache.invalidate()
     }
 
-    private static func decodeSongSearchResults(from data: Data) throws -> [Song] {
-        if let decoded = try? JSONDecoder().decode(SearchResponse.self, from: data) {
-            return decoded.items
+    static func decodeSongSearchPage(from data: Data) throws -> SongSearchPage {
+        if let response = try? JSONDecoder().decode(SearchResponse.self, from: data) {
+            return SongSearchPage(songs: response.items, totalCount: response.totalCount)
         }
-        if let decoded = SongPayloadDecoder.decodeSongs(from: data) {
-            return decoded
+        guard let songs = SongPayloadDecoder.decodeSongs(from: data) else {
+            throw APIError.decodeFailed
         }
-        throw APIError.decodeFailed
+        return SongSearchPage(songs: songs, totalCount: nil)
     }
 
     static func decodePlaylists(from data: Data) throws -> [Playlist] {
         let decoder = JSONDecoder()
         if let items = try? decoder.decode([PlaylistListItem].self, from: data) {
-            return items.map { $0.asPlaylist() }
+            return items.map(\.playlist)
         }
-        if let items = try? decoder.decode([Playlist].self, from: data) { return items }
         throw APIError.decodeFailed
     }
 
