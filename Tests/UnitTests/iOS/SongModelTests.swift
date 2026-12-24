@@ -534,8 +534,8 @@ struct SongModelTests {
         let placeholder = UITestFixtures.song(id: "temp", title: "Dracula (Temporary Stream Audio)", artist: "Artist")
         let song = UITestFixtures.song(id: "real", title: "Dracula", artist: "Artist")
 
-        #expect(KaraokeAPIClient.droppingStreamPlaceholders([placeholder, song]).map(\.id) == ["real"])
-        #expect(KaraokeAPIClient.droppingStreamPlaceholders([placeholder]).map(\.id) == ["temp"])
+        #expect([placeholder, song].droppingStreamPlaceholdersIfPossible().map(\.id) == ["real"])
+        #expect([placeholder].droppingStreamPlaceholdersIfPossible().map(\.id) == ["temp"])
     }
 
     @Test("Uploaded song metadata request uses the authenticated uploads route")

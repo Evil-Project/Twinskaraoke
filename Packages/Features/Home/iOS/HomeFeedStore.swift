@@ -249,7 +249,7 @@ nonisolated struct HomeFeedStore: Sendable {
     }
 
     static func withoutPlaceholders(_ songs: [Song]?) -> [Song]? {
-        guard let filtered = songs?.filter({ !KaraokeAPIClient.isStreamPlaceholder($0) }),
+        guard let filtered = songs?.filter({ !$0.isStreamPlaceholder }),
               !filtered.isEmpty
         else { return nil }
         return filtered

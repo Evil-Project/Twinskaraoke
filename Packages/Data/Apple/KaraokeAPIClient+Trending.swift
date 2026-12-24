@@ -48,13 +48,13 @@ nonisolated extension KaraokeAPIClient {
         guard let take else { return false }
         let requested = trendingRequestSize(for: take)
         guard requested < 100, response.count >= requested else { return false }
-        return response.count(where: { !isStreamPlaceholder($0) }) < take
+        return response.count(where: { !$0.isStreamPlaceholder }) < take
     }
 
     /// The trending songs without stream placeholders, which have no real
     /// title yet, in the server's order and at most `take` of them.
     static func trendingChart(_ songs: [Song], take: Int?) -> [Song] {
-        let chart = droppingStreamPlaceholders(songs)
+        let chart = songs.droppingStreamPlaceholdersIfPossible()
         guard let take else { return chart }
         return Array(chart.prefix(max(take, 0)))
     }
