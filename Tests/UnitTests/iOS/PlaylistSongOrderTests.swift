@@ -30,7 +30,7 @@ struct PlaylistSongOrderTests {
     @Test("A paged list item keeps playlist order when it becomes a playlist")
     func listItem() throws {
         let item = try JSONDecoder().decode(PlaylistListItem.self, from: playlistJSON())
-        #expect(item.asPlaylist().songListDTOs?.map(\.id) == expected)
+        #expect(item.playlist.songListDTOs?.map(\.id) == expected)
     }
 
     @Test("The user's own playlists are in playlist order")

@@ -769,7 +769,7 @@ struct SongModelTests {
 
         let item = try JSONDecoder().decode(PlaylistListItem.self, from: json)
 
-        #expect(item.asPlaylist().songCount == 2)
+        #expect(item.playlist.songCount == 2)
     }
 
     @Test("Playlist summaries fall back to the embedded song count")
@@ -788,7 +788,7 @@ struct SongModelTests {
 
         let item = try JSONDecoder().decode(PlaylistListItem.self, from: json)
 
-        #expect(item.asPlaylist().songCount == 2)
+        #expect(item.playlist.songCount == 2)
     }
 
     @Test("Favourite Songs exposes a zero count")

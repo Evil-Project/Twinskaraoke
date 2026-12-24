@@ -805,9 +805,8 @@ nonisolated enum KaraokeAPIClient {
     static func decodePlaylists(from data: Data) throws -> [Playlist] {
         let decoder = JSONDecoder()
         if let items = try? decoder.decode([PlaylistListItem].self, from: data) {
-            return items.map { $0.asPlaylist() }
+            return items.map(\.playlist)
         }
-        if let items = try? decoder.decode([Playlist].self, from: data) { return items }
         throw APIError.decodeFailed
     }
 
