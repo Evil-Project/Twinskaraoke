@@ -418,10 +418,7 @@ final class AudioPlayerManager {
     private var autoplayRequestToken: UUID?
     @ObservationIgnored private var autoplayTask: Task<Void, Never>?
     private var cacheRecoverySongID: String?
-    // Song IDs already sent through enrichSongMetadataIfNeeded this session;
-    // a song replaying with repeat on would otherwise re-issue the search +
-    // trending fallback requests every time it starts over.
-    private var enrichmentAttemptedSongIDs = Set<String>()
+    @ObservationIgnored let metadataEnricher = SongMetadataEnricher()
     var lastKnownPlaybackTime: TimeInterval = 0
     private var pollTimer: Timer?
     // Volume ramps run on a background DispatchSourceTimer (like the engine
@@ -1966,6 +1963,9 @@ final class AudioPlayerManager {
         guard audioSessionController.performWhenReady({ [weak self] in
             self?.resumeCurrentPlayback(source: source)
         }, replacingPending: true) else { return true }
+
+        // A song restored at launch or handed over by the watch never went through `play`.
+        if !isRadioMode, let currentSong { enrichSongMetadataIfNeeded(for: currentSong) }
 
         if let state = transferredPlayback, let song = state.song {
             transferredPlayback = nil
@@ -3675,44 +3675,11 @@ final class AudioPlayerManager {
     }
 
     private func enrichSongMetadataIfNeeded(for song: Song) {
-        guard !song.hasArtistMetadata else { return }
-        guard enrichmentAttemptedSongIDs.insert(song.id).inserted else { return }
-        let songID = song.id
-        Task { [weak self] in
-            guard let self else { return }
-            let body: [String: Any] = ["page": 1, "pageSize": 1, "search": song.title]
-            if let req = try? KaraokeAPIClient.jsonRequest(path: "/api/songs", body: body),
-               let data = try? await KaraokeAPIClient.data(for: req)
-            {
-                self.applyEnrichedMetadata(from: data, songID: songID)
-                return
-            }
-            guard let req = try? KaraokeAPIClient.request(
-                      path: "/api/explore/trendings",
-                      // 30 is the widest window the server precomputes.
-                      queryItems: [URLQueryItem(name: "days", value: "30")]
-                  ),
-                  let data = try? await KaraokeAPIClient.data(for: req)
-            else { return }
-            self.applyEnrichedMetadata(from: data, songID: songID)
-        }
-    }
-
-    private func applyEnrichedMetadata(from data: Data, songID: String) {
-        if let response = try? JSONDecoder().decode(SearchResponse.self, from: data),
-           let match = response.items.first(where: { $0.id == songID }),
-           currentSong?.id == songID
-        {
-            currentSong = match
-            updateNowPlayingInfo(reloadArtwork: false)
-            return
-        }
-        if let songs = try? JSONDecoder().decode([Song].self, from: data),
-           let match = songs.first(where: { $0.id == songID }),
-           currentSong?.id == songID
-        {
-            currentSong = match
-            updateNowPlayingInfo(reloadArtwork: false)
+        metadataEnricher.enrich(song) { [weak self] in
+            self?.currentSong
+        } apply: { [weak self] enriched in
+            self?.currentSong = enriched
+            self?.updateNowPlayingInfo(reloadArtwork: false)
         }
     }
 
