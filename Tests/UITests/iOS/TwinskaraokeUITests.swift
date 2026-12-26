@@ -1616,8 +1616,11 @@ final class TwinskaraokeUITests: XCTestCase {
         accessibleElementExists(identifier: identifier, in: app, timeout: 2)
     }
 
+    /// Not `firstMatch`: with `.any` it asks the app about one element after the
+    /// other, keyboard included, which ran into XCTest's time limit on a busy
+    /// CI runner. An index reads the whole screen at once.
     private func element(identifier: String, in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        app.descendants(matching: .any).matching(identifier: identifier).element(boundBy: 0)
     }
 
     private func openVisibleItem(_ title: String, identifier: String? = nil, in app: XCUIApplication) {
