@@ -2188,7 +2188,7 @@ final class AudioPlayerManager {
         cancelPendingTransitionWork()
         // Don't build the engine here. If nothing is loaded yet, the next play
         // resumes from the target kept below.
-        let audioDur = loadedEngine?.duration ?? .nan
+        let audioDur = transferredPlayback?.duration ?? loadedEngine?.duration ?? .nan
         let totalDur: Double
         if audioDur.isFinite, audioDur > 0 {
             totalDur = audioDur

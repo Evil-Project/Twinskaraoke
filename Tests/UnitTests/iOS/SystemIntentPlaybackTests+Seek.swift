@@ -56,30 +56,35 @@ extension SystemIntentPlaybackTests {
     func seekAfterWatchHandoverIsKept() async throws {
         let player = AudioPlayerManager.shared
         let song = remoteSong()
+        // The slider spans the length the watch measured, not the listed 1:00.
+        let measuredDuration = 50.0
         defer { reset(player) }
         try await prepare(player)
 
         player.finishWatchTransfer(CompanionPlayback.Snapshot(
             sessionID: UUID(), revision: 1, owner: .watch, song: song, queue: [song], isPlaying: false,
-            isRadio: false, position: 10, duration: Double(song.duration), isShuffled: false,
+            isRadio: false, position: 10, duration: measuredDuration, isShuffled: false,
             repeatSetting: .off, updatedAt: .now
         ))
         #expect(player.playbackTime == 10)
+        #expect(player.playbackDuration == measuredDuration)
 
-        try await expectSeekIsKept(by: player, song: song)
+        try await expectSeekIsKept(by: player, song: song, at: measuredDuration / 2)
     }
 
-    /// Moves the slider to 0:30 of a one-minute song, then checks the position
-    /// the app shows, the one it saves for the next launch and the one Play
-    /// starts at.
-    private func expectSeekIsKept(by player: AudioPlayerManager, song: Song) async throws {
+    /// Moves the slider to the middle of the song, then checks the position the
+    /// app shows, the one it saves for the next launch and the one Play starts
+    /// at.
+    private func expectSeekIsKept(
+        by player: AudioPlayerManager, song: Song, at target: TimeInterval = 30
+    ) async throws {
         player.seek(to: 0.5)
-        #expect(player.playbackTime == 30)
-        #expect(await savedPosition(of: song, expecting: 30) == 30)
+        #expect(player.playbackTime == target)
+        #expect(await savedPosition(of: song, expecting: target) == target)
 
         player.togglePlayPause()
         #expect(player.isBuffering)
-        #expect(player.playbackTime == 30)
+        #expect(player.playbackTime == target)
     }
 
     /// The saved position, once it is the expected one or two seconds passed.
@@ -93,11 +98,23 @@ extension SystemIntentPlaybackTests {
         }
     }
 
-    /// Leaves the player empty, with the audio session active so that Play
-    /// starts loading at once instead of waiting for the activation.
+    /// Leaves the player empty, saving its session, and with the audio session
+    /// active so that Play starts loading at once instead of waiting for it.
     private func prepare(_ player: AudioPlayerManager) async throws {
         reset(player)
         try await waitUntil { player.audioSessionController.performWhenReady({}, replacingPending: true) }
+
+        // Right after launch nothing is saved until the previous session has
+        // been read, so wait until a save of another song arrives.
+        let probe = remoteSong()
+        player.currentSong = probe
+        let deadline = ContinuousClock.now + .seconds(8)
+        while await PlaybackSessionStore.load()?.song.id != probe.id, ContinuousClock.now < deadline {
+            player.scheduleSessionSave()
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try #require(await PlaybackSessionStore.load()?.song.id == probe.id)
+        reset(player)
     }
 
     private func reset(_ player: AudioPlayerManager) {
