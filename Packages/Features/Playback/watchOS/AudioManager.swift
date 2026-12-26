@@ -77,8 +77,9 @@ class AudioManager {
     private var radioArtworkURL: URL?
     private var radioStreamURL: URL?
     private var transferredPosition: Double?
-    /// Where a rebuilt player picks up after a media services reset. Keyed
-    /// by song so a different pick after the reset starts from the top.
+    /// Where a rebuilt player picks up after a media services reset, or after
+    /// a seek made without a player. Keyed by song so a different pick starts
+    /// from the top.
     private var resumeAfterReset: (songID: String, position: Double)?
     @ObservationIgnored private var companionProgressTimer: Timer?
     private var player: AVPlayer?
@@ -929,9 +930,13 @@ class AudioManager {
         guard time.isFinite, duration.isFinite, duration > 0 else { return }
         let target = min(max(time, 0), duration)
         currentTime = target
-        // Not loaded yet: the next Play starts at these instead.
-        if transferredPosition != nil { transferredPosition = target }
-        resumeAfterReset?.position = target
+        // Not loaded yet: the next Play of this song starts here.
+        if transferredPosition != nil {
+            transferredPosition = target
+            if resumeAfterReset?.songID == currentSong?.id { resumeAfterReset = nil }
+        } else if player == nil, let song = currentSong {
+            resumeAfterReset = (song.id, target)
+        }
         player?.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
         updateNowPlayingInfo()
     }

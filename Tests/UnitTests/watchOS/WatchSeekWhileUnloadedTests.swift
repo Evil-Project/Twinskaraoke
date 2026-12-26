@@ -35,16 +35,49 @@ struct WatchSeekWhileUnloadedTests {
     func seekAfterMediaServicesReset() throws {
         let fixture = Fixture()
         defer { fixture.manager.stopForOutputTransfer() }
-        fixture.handOver(at: 10)
-        #expect(try fixture.startPosition() == 10)
-        // What the player reports while the song plays.
-        fixture.manager.currentTime = 20
+        try fixture.reset(at: 20)
+
+        fixture.manager.seek(to: 30)
+
+        #expect(try fixture.startPosition() == 30)
+    }
+
+    @Test("A seek counts after a reset at the very start of a song")
+    func seekAfterResetAtTheStart() throws {
+        let fixture = Fixture()
+        defer { fixture.manager.stopForOutputTransfer() }
+        fixture.handOver(at: 0)
+        #expect(try fixture.startPosition() == 0)
         fixture.manager.duration = 60
         fixture.manager.handleMediaServicesReset()
 
         fixture.manager.seek(to: 30)
 
         #expect(try fixture.startPosition() == 30)
+    }
+
+    @Test("A seek to the start beats the position saved at a reset")
+    func seekToTheStart() throws {
+        let fixture = Fixture()
+        defer { fixture.manager.stopForOutputTransfer() }
+        try fixture.reset(at: 20)
+        fixture.handOver(at: 10)
+
+        fixture.manager.seek(to: 0)
+
+        #expect(try fixture.startPosition() == 0)
+    }
+
+    @Test("A seek in another song leaves the position saved at a reset alone")
+    func seekInAnotherSong() throws {
+        let fixture = Fixture()
+        defer { fixture.manager.stopForOutputTransfer() }
+        try fixture.reset(at: 20)
+        fixture.handOver(at: 10, songID: "watch-seek-test-other")
+
+        fixture.manager.seek(to: 30)
+
+        #expect(try fixture.startPosition(playing: Fixture.song()) == 20)
     }
 
     @MainActor
@@ -60,12 +93,16 @@ struct WatchSeekWhileUnloadedTests {
             }
         )
 
-        func handOver(at position: Double) {
-            let song = Song(
-                id: "watch-seek-test", title: "Seek", duration: 60,
-                absolutePath: "https://example.invalid/watch-seek-test.mp3", cloudflareID: nil, coverArt: nil,
+        static func song(id: String = "watch-seek-test") -> Song {
+            Song(
+                id: id, title: "Seek", duration: 60,
+                absolutePath: "https://example.invalid/\(id).mp3", cloudflareID: nil, coverArt: nil,
                 originalArtists: ["Artist"], coverArtists: ["Artist"], userUploaded: nil
             )
+        }
+
+        func handOver(at position: Double, songID: String = "watch-seek-test") {
+            let song = Self.song(id: songID)
             manager.applyCompanionSnapshot(CompanionPlayback.Snapshot(
                 sessionID: UUID(), revision: 1, owner: .watch, song: song, queue: [song], isPlaying: false,
                 isRadio: false, position: position, duration: 60, isShuffled: false, repeatSetting: .off,
@@ -73,10 +110,21 @@ struct WatchSeekWhileUnloadedTests {
             ))
         }
 
-        /// Presses Play and returns where the player built for it starts.
-        func startPosition() throws -> Double {
+        /// Plays the song up to `position`, where the media services reset.
+        func reset(at position: Double) throws {
+            handOver(at: 10)
+            #expect(try startPosition() == 10)
+            // What the player reports while the song plays.
+            manager.currentTime = position
+            manager.duration = 60
+            manager.handleMediaServicesReset()
+        }
+
+        /// Presses Play, or picks `song`, and returns where the player built
+        /// for it starts.
+        func startPosition(playing song: Song? = nil) throws -> Double {
             let earlier = players.count
-            manager.togglePlayPause()
+            if let song { manager.play(song: song) } else { manager.togglePlayPause() }
             try #require(players.count == earlier + 1)
             return players[earlier].soughtTo ?? 0
         }
