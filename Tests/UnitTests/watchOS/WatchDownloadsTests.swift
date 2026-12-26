@@ -91,7 +91,11 @@ struct WatchDownloadsTests {
         #expect(downloads.songs.isEmpty)
     }
 
-    @Test("A download resolves missing audio metadata and completes the URLSession delegate pipeline")
+    // The time limit only stops a transfer that never ends.
+    @Test(
+        "A download resolves missing audio metadata and completes the URLSession delegate pipeline",
+        .timeLimit(.minutes(5))
+    )
     func resolvedTransfer() async throws {
         let root = try directory()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -105,11 +109,7 @@ struct WatchDownloadsTests {
                         coverArt: nil, originalArtists: nil, coverArtists: nil, userUploaded: nil, oss: nil)
         let downloads = WatchDownloads(directory: root, sessionConfiguration: config, loadSong: { _ in full })
         downloads.download(partial)
-        let end = Date().addingTimeInterval(10)
-        while downloads.entry(for: partial.id)?.status != .ready,
-              downloads.entry(for: partial.id)?.status != .failed, Date() < end {
-            try await Task.sleep(for: .milliseconds(50))
-        }
+        await transferEnd(of: partial.id, in: downloads)
         #expect(downloads.entry(for: partial.id)?.error == nil)
         #expect(downloads.entry(for: partial.id)?.status == .ready)
         #expect(downloads.localURL(for: partial.id) != nil)
@@ -179,6 +179,16 @@ struct WatchDownloadsTests {
         await downloads.complete(transferID: entry.transferID.uuidString, stagedURL: late)
         #expect(downloads.storageBytes == 0)
         #expect(downloads.entries.isEmpty)
+    }
+
+    /// Waits for the status itself, not for a number of seconds: on a busy CI
+    /// machine other tests can hold the main actor longer than any short timeout,
+    /// while the finished transfer is still waiting for its turn there.
+    private func transferEnd(of id: String, in downloads: WatchDownloads) async {
+        for await status in Observations({ downloads.entry(for: id)?.status })
+            where status == .ready || status == .failed {
+            return
+        }
     }
 
     private func directory() throws -> URL {
