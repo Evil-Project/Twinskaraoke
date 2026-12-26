@@ -4,6 +4,13 @@ import SwiftUI
 struct ArtistsView: View {
     @State private var viewModel = ArtistsViewModel()
     @State private var searchText = ""
+    /// Raised by Try Again, to run the same query once more.
+    @State private var searchAttempt = 0
+
+    private struct SearchRequest: Equatable {
+        let query: String
+        let attempt: Int
+    }
 
     private var isQueryEmpty: Bool {
         searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -29,15 +36,14 @@ struct ArtistsView: View {
                 ArtistsSkeletonView()
                     .transition(.opacity)
             } else if displayedArtists.isEmpty {
-                if viewModel.loadFailed, isQueryEmpty {
+                if isQueryEmpty ? viewModel.loadFailed : viewModel.searchFailed {
                     VStack(spacing: AM.Spacing.l) {
                         MusicEmptyState(
                             title: String(localized: "Couldn't Load Artists"),
                             message: String(localized: "Check your connection and try again.")
                         )
                         MusicEmptyActionButton(title: String(localized: "Try Again")) {
-                            AppHaptic.selection.play()
-                            viewModel.refresh()
+                            retry()
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -71,6 +77,11 @@ struct ArtistsView: View {
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                     }
+                    if !isQueryEmpty, viewModel.searchFailed {
+                        ArtistSearchFailureFooter(onRetry: retry)
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                    }
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
@@ -86,9 +97,40 @@ struct ArtistsView: View {
         .secondarySearchBehavior()
         .refreshableWithTick { await viewModel.refreshArtists() }
         .onAppear { viewModel.fetchInitial() }
-        .task(id: trimmedQuery) {
+        .task(id: SearchRequest(query: trimmedQuery, attempt: searchAttempt)) {
             await viewModel.search(trimmedQuery)
         }
+    }
+
+    private func retry() {
+        if isQueryEmpty {
+            viewModel.refresh()
+        } else {
+            searchAttempt += 1
+        }
+    }
+}
+
+/// Below the loaded artists that match, when the server's own search failed.
+/// Without it the list would look complete.
+private struct ArtistSearchFailureFooter: View {
+    let onRetry: () -> Void
+
+    var body: some View {
+        VStack(spacing: AM.Spacing.s) {
+            Text("More results couldn’t be loaded.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button("Try Again") {
+                AppHaptic.selection.play()
+                onRetry()
+            }
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.borderless)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, AM.Spacing.s)
     }
 }
 
