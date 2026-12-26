@@ -18,19 +18,13 @@ struct MiniPlayerGlyphScalingTests {
             .environment(\.dynamicTypeSize, size)
         let renderer = ImageRenderer(content: controls)
         renderer.scale = 1
-        let image = try #require(renderer.cgImage)
-        let width = image.width, height = image.height
-        var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        let context = try #require(CGContext(
-            data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ))
-        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let bitmap = try ViewBitmap(renderer)
+        let width = bitmap.width, height = bitmap.height
         let margin = Int(Self.margin)
         var count = 0
         for y in 0 ..< height {
             for x in 0 ..< width where x < margin || x >= width - margin || y < margin || y >= height - margin {
-                if pixels[(y * width + x) * 4 + 3] > 16 { count += 1 }
+                if bitmap.pixels[(y * width + x) * 4 + 3] > 16 { count += 1 }
             }
         }
         return count

@@ -45,7 +45,7 @@ nonisolated final class WidgetRenderingTests: XCTestCase {
         }
         try render(AnyView(RadioWidgetView(entry: RadioWidgetEntry(), familyOverride: .systemMedium)), theme: .builtIn(.light), family: .systemMedium, scheme: .light, name: "first-launch-no-metadata")
     }
-    /// Checks both outer bounds and progress-region pixels across playing and paused snapshots.
+    /// Checks the outer bounds, and the pixels above the transport row, across playing and paused snapshots.
     @MainActor func testPlaybackLayoutStaysStableWhenPaused() throws {
         var snapshot = PlaybackWidgetSnapshot(
             song: WidgetSong(id: "song", title: "Wake Me Up Before You Go-Go", artist: "Wham!"),
@@ -57,7 +57,7 @@ nonisolated final class WidgetRenderingTests: XCTestCase {
         snapshot.durationSeconds = 180
         for family in [WidgetFamily.systemMedium, .systemLarge] {
             var sizes: [CGSize] = []
-            var progressRegions: [Data] = []
+            var progressRegions: [ArraySlice<UInt8>] = []
             for isPlaying in [true, false] {
                 snapshot.isPlaying = isPlaying
                 let view = WidgetThemedView(theme: .builtIn(.dark)) {
@@ -66,22 +66,21 @@ nonisolated final class WidgetRenderingTests: XCTestCase {
                 .fixedSize(horizontal: false, vertical: true)
                 let renderer = ImageRenderer(content: view)
                 renderer.proposedSize = ProposedViewSize(width: 332, height: nil)
-                let image = try XCTUnwrap(renderer.uiImage)
-                sizes.append(image.size)
+                let bitmap = try ViewBitmap(renderer)
+                sizes.append(bitmap.image.size)
                 // Includes artwork, metadata, and the progress bar, stopping before
                 // the transport row whose play/pause symbol is expected to change.
-                let region = CGRect(x: 0, y: 0, width: image.size.width,
-                                    height: family == .systemLarge ? 84 : 64)
-                let crop = try XCTUnwrap(image.cgImage?.cropping(to: region))
-                progressRegions.append(try XCTUnwrap(UIImage(cgImage: crop).pngData()))
-                let attachment = XCTAttachment(image: image)
+                // The bar itself is a system control, which `ImageRenderer` draws
+                // as a placeholder: this covers its place and size, not its fill.
+                progressRegions.append(bitmap.top(rows: family == .systemLarge ? 84 : 64))
+                let attachment = XCTAttachment(image: bitmap.image)
                 attachment.name = "playback-\(label(family))-\(isPlaying ? "playing" : "paused")"
                 attachment.lifetime = .keepAlways
                 add(attachment)
             }
             XCTAssertEqual(sizes[0], sizes[1], "Play/pause must preserve the widget's intrinsic layout in \(label(family))")
-            XCTAssertEqual(progressRegions[0], progressRegions[1],
-                           "Progress and metadata must not move within the widget's bounds in \(label(family))")
+            XCTAssertTrue(progressRegions[0] == progressRegions[1],
+                          "Progress and metadata must not move within the widget's bounds in \(label(family))")
         }
     }
     @MainActor private func radio(theme: SharedThemeDefinition) -> RadioWidgetEntry {
@@ -111,8 +110,8 @@ nonisolated final class WidgetRenderingTests: XCTestCase {
             .environment(\.layoutDirection, locale == "ar" ? .rightToLeft : .leftToRight)
         let renderer = ImageRenderer(content: view)
         renderer.scale = 2
-        let image = try XCTUnwrap(renderer.uiImage, name)
-        XCTAssertEqual(image.size, size)
+        let image = try ViewBitmap(renderer).image
+        XCTAssertEqual(image.size, size, name)
         let attachment = XCTAttachment(image: image)
         attachment.name = name
         attachment.lifetime = .keepAlways
