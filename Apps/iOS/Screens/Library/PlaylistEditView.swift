@@ -413,6 +413,9 @@ struct PlaylistEditView: View {
     }
 
     private func remove(rowIDs: Set<UUID>) {
+        // A write failed while the question was open. The queue would skip this
+        // one, and the rows would be gone here but not on the server.
+        guard !queueFailed else { return }
         let doomed = songs.filter { rowIDs.contains($0.id) }
         guard !doomed.isEmpty else { return }
         let previous = songs
