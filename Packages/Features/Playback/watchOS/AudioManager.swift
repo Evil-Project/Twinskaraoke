@@ -101,6 +101,7 @@ class AudioManager {
     private var radioStreamToken: UUID?
     @ObservationIgnored private let audioSession: WatchAudioSessionCoordinator
     @ObservationIgnored private let canPlayLocally: @MainActor () -> Bool
+    @ObservationIgnored private let makePlayer: @MainActor (AVPlayerItem) -> AVPlayer
     @ObservationIgnored private let startPlayer: @MainActor (AVPlayer) -> Void
     private nonisolated static let audioCacheDir: URL = {
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first!
@@ -117,10 +118,12 @@ class AudioManager {
     init(
         audioSession: WatchAudioSessionCoordinator = WatchAudioSessionCoordinator(),
         canPlayLocally: @escaping @MainActor () -> Bool = { WatchAuthManager.shared.canPlayLocally },
+        makePlayer: @escaping @MainActor (AVPlayerItem) -> AVPlayer = { AVPlayer(playerItem: $0) },
         startPlayer: @escaping @MainActor (AVPlayer) -> Void = { $0.play() }
     ) {
         self.audioSession = audioSession
         self.canPlayLocally = canPlayLocally
+        self.makePlayer = makePlayer
         self.startPlayer = startPlayer
         setupRemoteCommands()
         setupInterruptionHandler()
@@ -645,7 +648,7 @@ class AudioManager {
         // never run at once and no orphaned observer keeps firing.
         cleanupPlayer()
         let playerItem = AVPlayerItem(url: localURL)
-        let player = AVPlayer(playerItem: playerItem)
+        let player = makePlayer(playerItem)
         player.volume = 1
         player.automaticallyWaitsToMinimizeStalling = true
         self.player = player
@@ -926,6 +929,9 @@ class AudioManager {
         guard time.isFinite, duration.isFinite, duration > 0 else { return }
         let target = min(max(time, 0), duration)
         currentTime = target
+        // Not loaded yet: the next Play starts at these instead.
+        if transferredPosition != nil { transferredPosition = target }
+        resumeAfterReset?.position = target
         player?.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
         updateNowPlayingInfo()
     }
