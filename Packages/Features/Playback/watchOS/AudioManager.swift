@@ -77,8 +77,9 @@ class AudioManager {
     private var radioArtworkURL: URL?
     private var radioStreamURL: URL?
     private var transferredPosition: Double?
-    /// Where a rebuilt player picks up after a media services reset. Keyed
-    /// by song so a different pick after the reset starts from the top.
+    /// Where a rebuilt player picks up after a media services reset, or after
+    /// a seek made without a player. Keyed by song so a different pick starts
+    /// from the top.
     private var resumeAfterReset: (songID: String, position: Double)?
     @ObservationIgnored private var companionProgressTimer: Timer?
     private var player: AVPlayer?
@@ -101,6 +102,7 @@ class AudioManager {
     private var radioStreamToken: UUID?
     @ObservationIgnored private let audioSession: WatchAudioSessionCoordinator
     @ObservationIgnored private let canPlayLocally: @MainActor () -> Bool
+    @ObservationIgnored private let makePlayer: @MainActor (AVPlayerItem) -> AVPlayer
     @ObservationIgnored private let startPlayer: @MainActor (AVPlayer) -> Void
     private nonisolated static let audioCacheDir: URL = {
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first!
@@ -117,10 +119,12 @@ class AudioManager {
     init(
         audioSession: WatchAudioSessionCoordinator = WatchAudioSessionCoordinator(),
         canPlayLocally: @escaping @MainActor () -> Bool = { WatchAuthManager.shared.canPlayLocally },
+        makePlayer: @escaping @MainActor (AVPlayerItem) -> AVPlayer = { AVPlayer(playerItem: $0) },
         startPlayer: @escaping @MainActor (AVPlayer) -> Void = { $0.play() }
     ) {
         self.audioSession = audioSession
         self.canPlayLocally = canPlayLocally
+        self.makePlayer = makePlayer
         self.startPlayer = startPlayer
         setupRemoteCommands()
         setupInterruptionHandler()
@@ -645,7 +649,7 @@ class AudioManager {
         // never run at once and no orphaned observer keeps firing.
         cleanupPlayer()
         let playerItem = AVPlayerItem(url: localURL)
-        let player = AVPlayer(playerItem: playerItem)
+        let player = makePlayer(playerItem)
         player.volume = 1
         player.automaticallyWaitsToMinimizeStalling = true
         self.player = player
@@ -655,7 +659,7 @@ class AudioManager {
                   !self.isPlaying else { return }
             self.failPlayback("Audio didn't start. Check your watch connection and Bluetooth output, then tap Play to retry.")
         }
-        if let position = transferredPosition, position.isFinite, position > 0 {
+        if let position = transferredPosition, position.isFinite, position >= 0 {
             player.seek(to: CMTime(seconds: position, preferredTimescale: 600))
         } else if let resume = resumeAfterReset, resume.songID == currentSong?.id {
             player.seek(to: CMTime(seconds: resume.position, preferredTimescale: 600))
@@ -926,6 +930,12 @@ class AudioManager {
         guard time.isFinite, duration.isFinite, duration > 0 else { return }
         let target = min(max(time, 0), duration)
         currentTime = target
+        // Not loaded yet: the next Play of this song starts here.
+        if transferredPosition != nil {
+            transferredPosition = target
+        } else if player == nil, let song = currentSong {
+            resumeAfterReset = (song.id, target)
+        }
         player?.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
         updateNowPlayingInfo()
     }
