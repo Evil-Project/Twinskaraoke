@@ -15,6 +15,9 @@ private final class StubHomeRequests {
 
     var mode: Mode = .answer
     var suggestionsMode: Mode?
+    /// Runs before the suggestions and releases requests arrive, so a test can
+    /// make them late.
+    var beforeArrival: () async -> Void = {}
     var account: HomeAccount? = .signedIn("account-a")
     var trendingSongs = StubHomeRequests.songs("fresh-trending", count: 3)
     var releaseSongs = StubHomeRequests.songs("fresh-release", count: 3)
@@ -41,10 +44,14 @@ private final class StubHomeRequests {
                 return try await self.respond(self.mode, self.trendingSongs)
             },
             suggestions: {
+                await self.beforeArrival()
                 self.suggestionCalls += 1
                 return try await self.respond(self.suggestionsMode ?? self.mode, self.suggestionSongs)
             },
-            releases: { try await self.respond(self.mode, self.releaseSongs) },
+            releases: {
+                await self.beforeArrival()
+                return try await self.respond(self.mode, self.releaseSongs)
+            },
             setlists: { _, _ in
                 self.setlistPageCalls += 1
                 return try await self.respond(self.mode, self.picks)
@@ -67,7 +74,12 @@ private final class StubHomeRequests {
         { await self.account }
     }
 
+    /// Lets the held requests through. A load makes its requests side by side,
+    /// so some may not have arrived yet when a test releases them; those are
+    /// answered at once, or they would stay held and the load never finish.
     func releaseHeld() {
+        if case .hold = mode { mode = .answer }
+        if case .hold = suggestionsMode { suggestionsMode = .answer }
         let waiting = held
         held = []
         waiting.forEach { $0.resume() }
@@ -338,6 +350,27 @@ struct HomeFeedCacheLoadTests {
         #expect(saves.saves.map(\.account) == ["account-a"])
         #expect(ids(await base.loadSuggestions("account-a")?.songs) == ids(stub.suggestionSongs))
         #expect(await base.loadSuggestions("account-b") == nil)
+    }
+
+    @Test("Requests that arrive after the held ones were released don't keep the load waiting")
+    func lateRequestsAreNotHeld() async {
+        let stub = StubHomeRequests()
+        stub.mode = .hold
+        stub.suggestionsMode = .hold
+        var released = false
+        stub.beforeArrival = { await waitUntil { released } }
+        let model = model(stub)
+        model.fetchHomeData()
+        await waitUntil { stub.trendingCalls == 1 }
+        #expect(stub.suggestionCalls == 0)
+
+        stub.releaseHeld()
+        released = true
+        await waitUntil { model.hasFinishedLoading }
+
+        #expect(model.hasFinishedLoading)
+        #expect(ids(model.suggestions) == ids(stub.suggestionSongs))
+        #expect(ids(model.newReleases) == ids(stub.releaseSongs))
     }
 
     @Test("Signing in as someone else drops Made for You and keeps the public shelves")
