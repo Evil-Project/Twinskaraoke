@@ -90,6 +90,9 @@ class AudioManager {
     // without touching the audio-session handlers in `cancellables`.
     private var playerCancellables = Set<AnyCancellable>()
     private var metadataToken: UUID?
+    /// Identifies the latest `prepareAndPlay`, so the cache check of an
+    /// earlier one can't build a second player for the same song.
+    private var prepareToken = UUID()
     private var startupTimeout: Task<Void, Never>?
     private var remoteCommandTargets: [(command: MPRemoteCommand, target: Any)] = []
     private var recoveringFromBrokenCache: Set<String> = []
@@ -583,6 +586,7 @@ class AudioManager {
         cancellables.removeAll()
         setupInterruptionHandler()
         metadataToken = nil
+        prepareToken = UUID()
         guard let song = currentSong else {
             playbackRequested = false
             isLoading = false
@@ -644,8 +648,7 @@ class AudioManager {
             isLoading = false
             return
         }
-        // Raced async cache validations can both reach here for one song;
-        // tear down any existing player and its observers so two players
+        // Tear down any existing player and its observers so two players
         // never run at once and no orphaned observer keeps firing.
         cleanupPlayer()
         let playerItem = AVPlayerItem(url: localURL)
@@ -1128,9 +1131,10 @@ class AudioManager {
 
     private func validateCacheAndPlay(song: Song, cacheURL: URL) {
         let songID = song.id
+        let token = prepareToken
         let independentSession = WatchAuthManager.shared.independentDownloadsSession
         validateCachedFile(at: cacheURL, expectedDuration: song.duration) { [weak self] valid in
-            guard let self,
+            guard let self, prepareToken == token,
                   independentSession == WatchAuthManager.shared.independentDownloadsSession,
                   currentSong?.id == songID,
                   playbackRequested || isLoading

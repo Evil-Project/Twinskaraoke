@@ -144,7 +144,7 @@ struct WatchSeekWhileUnloadedTests {
 
 /// Notes the last seek. It never gets the item, so nothing is downloaded and
 /// the test doesn't depend on whether this machine can play audio.
-private nonisolated final class RecordingPlayer: AVPlayer {
+nonisolated final class RecordingPlayer: AVPlayer {
     private let target = Mutex<Double?>(nil)
     var soughtTo: Double? { target.withLock { $0 } }
 
