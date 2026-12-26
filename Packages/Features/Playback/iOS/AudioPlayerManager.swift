@@ -418,7 +418,7 @@ final class AudioPlayerManager {
     private var autoplayRequestToken: UUID?
     @ObservationIgnored private var autoplayTask: Task<Void, Never>?
     private var cacheRecoverySongID: String?
-    private let metadataEnricher = SongMetadataEnricher()
+    @ObservationIgnored let metadataEnricher = SongMetadataEnricher()
     var lastKnownPlaybackTime: TimeInterval = 0
     private var pollTimer: Timer?
     // Volume ramps run on a background DispatchSourceTimer (like the engine
@@ -1963,6 +1963,9 @@ final class AudioPlayerManager {
         guard audioSessionController.performWhenReady({ [weak self] in
             self?.resumeCurrentPlayback(source: source)
         }, replacingPending: true) else { return true }
+
+        // A song restored at launch or handed over by the watch never went through `play`.
+        if !isRadioMode, let currentSong { enrichSongMetadataIfNeeded(for: currentSong) }
 
         if let state = transferredPlayback, let song = state.song {
             transferredPlayback = nil

@@ -438,6 +438,32 @@ struct SystemIntentPlaybackTests {
         #expect(try await reports.next() == Report(songID: songs[0].id, playlistID: nil))
     }
 
+    @Test func resumingARestoredSongLooksUpItsMissingArtist() async throws {
+        let player = AudioPlayerManager.shared
+        let enricher = player.metadataEnricher
+        let previousSong = player.currentSong
+        let previousFetch = enricher.fetchSongs
+        func song(artists: [String]) -> Song {
+            Song(
+                id: "restored-without-artist", title: "Restored", duration: 1, absolutePath: nil,
+                cloudflareID: nil, coverArt: nil, originalArtists: artists, coverArtists: [], userUploaded: nil
+            )
+        }
+        enricher.fetchSongs = { _ in [song(artists: ["Artist"])] }
+        defer {
+            player.pauseIfPlaying()
+            player.currentSong = previousSong
+            enricher.fetchSongs = previousFetch
+        }
+
+        // A saved session brings the song back paused, without going through `play`.
+        player.pauseIfPlaying()
+        player.currentSong = song(artists: [])
+        player.togglePlayPause()
+
+        try await waitForPlayback { player.currentSong?.originalArtists == ["Artist"] }
+    }
+
     @Test func aCacheRetryIsNotCountedAsASecondPlay() async throws {
         let player = AudioPlayerManager.shared
         let reporter = player.playCountReporter

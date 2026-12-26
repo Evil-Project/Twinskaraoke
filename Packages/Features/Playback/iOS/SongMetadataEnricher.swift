@@ -6,7 +6,8 @@ import Foundation
 /// and the first match is often another song.
 @MainActor
 final class SongMetadataEnricher {
-    private let fetchSongs: ([String]) async throws -> [Song]
+    /// Tests replace it on the shared player to answer without the network.
+    var fetchSongs: ([String]) async throws -> [Song]
     /// Songs with a request running or answered, so a song on repeat doesn't
     /// ask again each time it starts over. A failed request takes its song out
     /// again.
