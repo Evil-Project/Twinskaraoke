@@ -77,6 +77,11 @@ struct ArtistsView: View {
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                     }
+                    if !isQueryEmpty, viewModel.searchFailed {
+                        ArtistSearchFailureFooter(onRetry: retry)
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                    }
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
@@ -98,12 +103,34 @@ struct ArtistsView: View {
     }
 
     private func retry() {
-        AppHaptic.selection.play()
         if isQueryEmpty {
             viewModel.refresh()
         } else {
             searchAttempt += 1
         }
+    }
+}
+
+/// Below the loaded artists that match, when the server's own search failed.
+/// Without it the list would look complete.
+private struct ArtistSearchFailureFooter: View {
+    let onRetry: () -> Void
+
+    var body: some View {
+        VStack(spacing: AM.Spacing.s) {
+            Text("More results couldn’t be loaded.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button("Try Again") {
+                AppHaptic.selection.play()
+                onRetry()
+            }
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.borderless)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, AM.Spacing.s)
     }
 }
 
