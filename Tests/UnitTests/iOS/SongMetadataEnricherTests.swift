@@ -36,7 +36,7 @@ struct SongMetadataEnricherTests {
         enricher = SongMetadataEnricher { try player.fetch($0) }
     }
 
-    private func song(_ id: String, artists: [String] = [], path: String? = nil) -> Song {
+    private func song(_ id: String, artists: [String] = [], path: String? = nil, oss: String? = nil) -> Song {
         Song(
             id: id,
             title: "Same Title",
@@ -46,7 +46,8 @@ struct SongMetadataEnricherTests {
             coverArt: nil,
             originalArtists: artists,
             coverArtists: [],
-            userUploaded: nil
+            userUploaded: nil,
+            oss: oss
         )
     }
 
@@ -59,6 +60,29 @@ struct SongMetadataEnricherTests {
         #expect(player.requestedIDs == [["a"]])
         #expect(player.currentSong?.originalArtists == ["Artist"])
         #expect(player.currentSong?.absolutePath == "audio/own.mp3")
+    }
+
+    @Test("A song with only the fallback audio address keeps playing from it")
+    func keepsFallbackAudioAddress() async throws {
+        let restored = song("a", oss: "https://example.com/fallback.mp3")
+        let source = try #require(restored.audioURL)
+        player.response = .success([song("a", artists: ["Artist"], path: "audio/other.mp3")])
+
+        await player.play(restored, using: enricher)
+
+        #expect(player.currentSong?.originalArtists == ["Artist"])
+        #expect(player.currentSong?.audioURL == source)
+    }
+
+    @Test("A song without an audio address gets the one from the lookup")
+    func fillsMissingAudioAddress() async throws {
+        let found = song("a", artists: ["Artist"], path: "audio/found.mp3")
+        let source = try #require(found.audioURL)
+        player.response = .success([found])
+
+        await player.play(song("a"), using: enricher)
+
+        #expect(player.currentSong?.audioURL == source)
     }
 
     @Test("A song that has an artist isn't looked up")

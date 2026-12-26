@@ -35,8 +35,29 @@ final class SongMetadataEnricher {
         return Task {
             await fetchIfNeeded(id)
             guard let known = knownSongs[id], let current = currentSong(), current.id == id else { return }
-            apply(current.fillingMissingMetadata(from: known))
+            apply(Self.filling(current, from: known))
         }
+    }
+
+    /// Keeps the audio address of a song that has one. `audioURL` prefers
+    /// `absolutePath` over `oss`, so filling in the first would move a song that
+    /// plays from the second to another address, away from its cached audio.
+    private static func filling(_ song: Song, from known: Song) -> Song {
+        let filled = song.fillingMissingMetadata(from: known)
+        guard song.audioURL != nil else { return filled }
+        return Song(
+            id: filled.id,
+            title: filled.title,
+            duration: filled.duration,
+            absolutePath: song.absolutePath,
+            cloudflareID: filled.cloudflareID,
+            coverArt: filled.coverArt,
+            originalArtists: filled.originalArtists,
+            coverArtists: filled.coverArtists,
+            userUploaded: filled.userUploaded,
+            oss: song.oss,
+            order: filled.order
+        )
     }
 
     private func fetchIfNeeded(_ id: String) async {
