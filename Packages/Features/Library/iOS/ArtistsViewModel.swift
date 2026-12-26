@@ -19,6 +19,9 @@ final class ArtistsViewModel {
     private(set) var searchResults: [Artist] = []
     private(set) var searchedQuery = ""
     private(set) var isSearching = false
+    /// The request for `searchedQuery` failed, so an empty result does not
+    /// mean that nothing matches.
+    private(set) var searchFailed = false
     @ObservationIgnored private let searchArtists: @MainActor (String) async throws -> [Artist]
 
     init(searchArtists: @escaping @MainActor (String) async throws -> [Artist] = ArtistsViewModel.remoteSearch) {
@@ -41,10 +44,12 @@ final class ArtistsViewModel {
         guard !query.isEmpty else {
             searchedQuery = ""
             searchResults = []
+            searchFailed = false
             isSearching = false
             return
         }
         isSearching = true
+        searchFailed = false
         do {
             try await Task.sleep(for: .milliseconds(300))
             let found = try await searchArtists(query)
@@ -54,11 +59,14 @@ final class ArtistsViewModel {
             searchResults = found.filter { Self.artist($0, matches: query) }
             searchedQuery = query
             isSearching = false
-        } catch is CancellationError {
-            return
         } catch {
+            // Not `catch is CancellationError`: a cancelled request throws
+            // `URLError.cancelled`, and handling that as a failure ended the
+            // search that had just replaced this one.
+            guard !Task.isCancelled else { return }
             searchResults = []
             searchedQuery = query
+            searchFailed = true
             isSearching = false
         }
     }

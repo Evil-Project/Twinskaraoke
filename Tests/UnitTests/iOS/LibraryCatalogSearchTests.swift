@@ -64,6 +64,61 @@ struct LibraryCatalogSearchTests {
         #expect(model.searchedQuery.isEmpty)
     }
 
+    @Test("A failed artist search is told apart from one without matches")
+    func artistsSearchFailure() async {
+        var isOffline = true
+        let model = ArtistsViewModel(searchArtists: { _ in
+            if isOffline { throw URLError(.notConnectedToInternet) }
+            return [self.artist("joji", "Joji")]
+        })
+
+        await model.search("joji")
+        #expect(model.searchFailed)
+        #expect(!model.isSearching)
+        #expect(model.matches(for: "joji").isEmpty)
+
+        // Trying the same query again clears the failure.
+        isOffline = false
+        await model.search("joji")
+        #expect(!model.searchFailed)
+        #expect(model.matches(for: "joji").map(\.id) == ["joji"])
+    }
+
+    @Test("Clearing the query forgets a failed artist search")
+    func artistsSearchFailureClears() async {
+        let model = ArtistsViewModel(searchArtists: { _ in throw URLError(.timedOut) })
+        await model.search("joji")
+        #expect(model.searchFailed)
+
+        await model.search("")
+        #expect(!model.searchFailed)
+    }
+
+    @Test("A cancelled artist request does not end the search that replaced it")
+    func artistsSearchCancelledRequest() async throws {
+        var replies: [String: CheckedContinuation<[Artist], any Error>] = [:]
+        let model = ArtistsViewModel(searchArtists: { query in
+            try await withCheckedThrowingContinuation { replies[query] = $0 }
+        })
+        let first = Task { await model.search("jo") }
+        try await waitUntil { replies["jo"] != nil }
+        first.cancel()
+        let second = Task { await model.search("joji") }
+        try await waitUntil { replies["joji"] != nil }
+
+        // URLSession reports its own error for a cancelled request, not
+        // `CancellationError`.
+        replies["jo"]?.resume(throwing: URLError(.cancelled))
+        await first.value
+        #expect(model.isSearching)
+        #expect(model.searchedQuery.isEmpty)
+
+        replies["joji"]?.resume(returning: [artist("joji", "Joji")])
+        await second.value
+        #expect(!model.isSearching)
+        #expect(model.matches(for: "joji").map(\.id) == ["joji"])
+    }
+
     @Test("Library songs search reaches songs that are not loaded yet")
     func songsSearchServer() async throws {
         // Fixture artists read "… · Cover by Neuro", so the query avoids that.

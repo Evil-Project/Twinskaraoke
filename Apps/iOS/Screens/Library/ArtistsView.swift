@@ -4,6 +4,13 @@ import SwiftUI
 struct ArtistsView: View {
     @State private var viewModel = ArtistsViewModel()
     @State private var searchText = ""
+    /// Raised by Try Again, to run the same query once more.
+    @State private var searchAttempt = 0
+
+    private struct SearchRequest: Equatable {
+        let query: String
+        let attempt: Int
+    }
 
     private var isQueryEmpty: Bool {
         searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -29,15 +36,14 @@ struct ArtistsView: View {
                 ArtistsSkeletonView()
                     .transition(.opacity)
             } else if displayedArtists.isEmpty {
-                if viewModel.loadFailed, isQueryEmpty {
+                if isQueryEmpty ? viewModel.loadFailed : viewModel.searchFailed {
                     VStack(spacing: AM.Spacing.l) {
                         MusicEmptyState(
                             title: String(localized: "Couldn't Load Artists"),
                             message: String(localized: "Check your connection and try again.")
                         )
                         MusicEmptyActionButton(title: String(localized: "Try Again")) {
-                            AppHaptic.selection.play()
-                            viewModel.refresh()
+                            retry()
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -86,8 +92,17 @@ struct ArtistsView: View {
         .secondarySearchBehavior()
         .refreshableWithTick { await viewModel.refreshArtists() }
         .onAppear { viewModel.fetchInitial() }
-        .task(id: trimmedQuery) {
+        .task(id: SearchRequest(query: trimmedQuery, attempt: searchAttempt)) {
             await viewModel.search(trimmedQuery)
+        }
+    }
+
+    private func retry() {
+        AppHaptic.selection.play()
+        if isQueryEmpty {
+            viewModel.refresh()
+        } else {
+            searchAttempt += 1
         }
     }
 }
