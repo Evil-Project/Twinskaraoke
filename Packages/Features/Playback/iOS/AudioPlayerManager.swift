@@ -2186,11 +2186,9 @@ final class AudioPlayerManager {
             return
         }
         cancelPendingTransitionWork()
-        // Without an engine nothing is loaded yet: a restored, paused song
-        // seeked before the launch warm-up. The target still reaches
-        // lastKnownPlaybackTime, which the next play resumes from, so there is
-        // no reason to build the graph here.
-        let audioDur = loadedEngine?.duration ?? .nan
+        // Don't build the engine here. If nothing is loaded yet, the next play
+        // resumes from the target kept below.
+        let audioDur = transferredPlayback?.duration ?? loadedEngine?.duration ?? .nan
         let totalDur: Double
         if audioDur.isFinite, audioDur > 0 {
             totalDur = audioDur
@@ -2202,6 +2200,8 @@ final class AudioPlayerManager {
         let target = min(totalDur * fraction, totalDur - 1.5)
         guard target >= 0 else { return }
         lastKnownPlaybackTime = target
+        clearPreferredStreamResumeTime()
+        transferredPlayback?.position = target
         var needsAIRefresh = false
         if loadedEngine?.mode == .aiStems {
             if !avEngine.seek(to: target) {
