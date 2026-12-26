@@ -313,7 +313,10 @@ nonisolated struct PlaybackSessionSnapshot: Codable {
 }
 
 nonisolated enum PlaybackSessionStore {
-    private static let io = DispatchQueue(label: "PlaybackSessionStore", qos: .utility)
+    /// Not a background priority: the last save is queued as the app leaves the
+    /// foreground, and a busy device may not get to it before the app is
+    /// suspended or ended. Launch waits for the read too.
+    private static let io = DispatchQueue(label: "PlaybackSessionStore", qos: .userInitiated)
     static var url: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent(ProcessInfo.processInfo.arguments.contains("-UITestPlaybackSession")
