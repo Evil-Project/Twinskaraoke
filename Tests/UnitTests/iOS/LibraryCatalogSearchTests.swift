@@ -139,6 +139,48 @@ struct LibraryCatalogSearchTests {
         #expect(Set(model.displayedSongs.map(\.id)) == ["local", "other"])
     }
 
+    @Test("A found library song plays in all loaded songs, not only the matches")
+    func foundSongQueuesLoadedSongs() async throws {
+        let model = LibrarySongsViewModel(searchSongs: { _ in [self.song("remote", "Send Me an Angel")] })
+        model.songs = [song("zebra", "Zebra"), song("local", "Angel Song"), song("other", "Other")]
+        model.searchText = "angel"
+        try await waitUntil { model.displayedSongs.count == 2 && !model.isSearchingRemotely }
+
+        #expect(model.playbackQueue.map(\.id) == ["zebra", "local", "other"])
+        #expect(model.playbackQueue(for: model.songs[1]).map(\.id) == ["zebra", "local", "other"])
+        // Only the server knows this one; it plays with the loaded songs too.
+        let remote = try #require(model.displayedSongs.last)
+        #expect(model.playbackQueue(for: remote).map(\.id) == ["remote", "zebra", "local", "other"])
+
+        model.sort = .title
+        #expect(model.playbackQueue.map(\.id) == ["local", "other", "zebra"])
+        #expect(model.playbackQueue(for: remote).map(\.id) == ["local", "other", "remote", "zebra"])
+    }
+
+    @Test("Songs found before any page has loaded can still be played")
+    func foundSongsWithoutLoadedPages() async throws {
+        let model = LibrarySongsViewModel(searchSongs: { _ in
+            [self.song("one", "Angel One"), self.song("two", "Angel Two")]
+        })
+        model.searchText = "angel"
+        try await waitUntil { model.displayedSongs.count == 2 }
+
+        #expect(model.playbackQueue.map(\.id) == ["one", "two"])
+        #expect(model.playbackQueue(for: model.displayedSongs[1]).map(\.id) == ["one", "two"])
+    }
+
+    @Test("A found upload plays in all uploads, in the chosen order")
+    func foundUploadQueuesAllUploads() async throws {
+        let model = UploadedSongsViewModel()
+        model.songs = [song("zebra", "Zebra"), song("angel", "Angel Song"), song("other", "Other")]
+        model.searchText = "angel"
+        try await waitUntil { model.displayedSongs.map(\.id) == ["angel"] }
+
+        #expect(model.playbackQueue.map(\.id) == ["zebra", "angel", "other"])
+        model.sort = .title
+        #expect(model.playbackQueue.map(\.id) == ["angel", "other", "zebra"])
+    }
+
     @Test("A hanging song search does not keep the view model alive")
     func songsSearchDoesNotRetainModel() async throws {
         var started = false

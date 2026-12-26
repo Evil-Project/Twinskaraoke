@@ -33,7 +33,7 @@ struct UploadedSongsView: View {
                     .listRowSeparator(.hidden)
             } else {
                 Section {
-                    actionButtons(songs: songs)
+                    actionButtons
                         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
@@ -42,13 +42,13 @@ struct UploadedSongsView: View {
                 Section {
                     ForEach(songs) { song in
                         Button {
-                            play(song, context: songs)
+                            play(song)
                         } label: {
                             SongRow(song: song, size: .regular, showsArtwork: true)
                                 .padding(.vertical, 6)
                                 .contentShape(Rectangle())
                                 .songRowAccessibility(song: song) {
-                                    play(song, context: songs)
+                                    play(song)
                                 }
                         }
                         .id(song.id)
@@ -135,9 +135,9 @@ struct UploadedSongsView: View {
         deletingSong = song
     }
 
-    private func play(_ song: Song, context: [Song]) {
+    private func play(_ song: Song) {
         AppHaptic.selection.play()
-        AudioPlayerManager.shared.play(song: song, context: context)
+        AudioPlayerManager.shared.play(song: song, context: viewModel.playbackQueue)
     }
 
     private var sortMenu: some View {
@@ -161,11 +161,12 @@ struct UploadedSongsView: View {
         .buttonStyle(PressableButtonStyle(scale: 0.88, dim: 0.72, haptic: .selection))
     }
 
-    private func actionButtons(songs: [Song]) -> some View {
+    private var actionButtons: some View {
         LibraryActionButtonRow {
             Button {
-                if let first = songs.first {
-                    AudioPlayerManager.shared.playInOrder(song: first, context: songs)
+                let queue = viewModel.playbackQueue
+                if let first = queue.first {
+                    AudioPlayerManager.shared.playInOrder(song: first, context: queue)
                 }
             } label: {
                 LibraryActionButtonLabel(symbol: "play.fill", text: String(localized: "Play"))
@@ -174,7 +175,7 @@ struct UploadedSongsView: View {
             .accessibilityLabel("Play uploaded songs")
 
             Button {
-                AudioPlayerManager.shared.playShuffled(from: songs)
+                AudioPlayerManager.shared.playShuffled(from: viewModel.playbackQueue)
             } label: {
                 LibraryActionButtonLabel(symbol: "shuffle", text: String(localized: "Shuffle"))
             }

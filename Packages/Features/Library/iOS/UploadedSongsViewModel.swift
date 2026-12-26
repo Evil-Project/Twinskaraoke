@@ -182,6 +182,11 @@ final class UploadedSongsViewModel {
         return sorted
     }
 
+    /// All uploads in the chosen order, whatever the search shows: what
+    /// Play and Shuffle play, and what a tapped song plays in. Read it when
+    /// something is played, not in a view's body: it may sort.
+    var playbackQueue: [Song] { sortedSongs }
+
     func rebuildDisplayedSongs() {
         let sorted = sortedSongs
 

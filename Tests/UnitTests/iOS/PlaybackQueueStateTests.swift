@@ -215,6 +215,18 @@ struct PlaybackQueueStateTests {
         #expect(state.items.map(\.id) == ["2", "3", "1", "0"])
     }
 
+    @Test("With shuffle on, a chosen song plays first and the rest of the list follows")
+    func choosingASongWithShuffleOn() {
+        let songs = fixtures(5)
+        var state = PlaybackQueueState()
+        state.toggleShuffle(current: nil)
+
+        state.replaceContext(songs, current: songs[2], shuffling: { Array($0.reversed()) })
+
+        #expect(state.items.map(\.id) == ["2", "4", "3", "1", "0"])
+        #expect(state.originalItems == songs)
+    }
+
     @Test("Jumping within a shuffled queue keeps its order and restore order")
     func jumpingWithinShuffledQueue() throws {
         let songs = fixtures(5)
