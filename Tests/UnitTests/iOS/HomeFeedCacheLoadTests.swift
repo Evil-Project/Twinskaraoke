@@ -67,7 +67,11 @@ private final class StubHomeRequests {
         { await self.account }
     }
 
+    /// Lets the held requests through. A load makes its requests side by side,
+    /// so some may not have arrived yet when a test releases them; those are
+    /// answered at once, or they would stay held and the load never finish.
     func releaseHeld() {
+        if case .hold = mode { mode = .answer }
         let waiting = held
         held = []
         waiting.forEach { $0.resume() }
