@@ -659,7 +659,7 @@ class AudioManager {
                   !self.isPlaying else { return }
             self.failPlayback("Audio didn't start. Check your watch connection and Bluetooth output, then tap Play to retry.")
         }
-        if let position = transferredPosition, position.isFinite, position > 0 {
+        if let position = transferredPosition, position.isFinite, position >= 0 {
             player.seek(to: CMTime(seconds: position, preferredTimescale: 600))
         } else if let resume = resumeAfterReset, resume.songID == currentSong?.id {
             player.seek(to: CMTime(seconds: resume.position, preferredTimescale: 600))
@@ -933,7 +933,6 @@ class AudioManager {
         // Not loaded yet: the next Play of this song starts here.
         if transferredPosition != nil {
             transferredPosition = target
-            if resumeAfterReset?.songID == currentSong?.id { resumeAfterReset = nil }
         } else if player == nil, let song = currentSong {
             resumeAfterReset = (song.id, target)
         }

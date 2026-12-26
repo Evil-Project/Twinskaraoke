@@ -68,6 +68,17 @@ struct WatchSeekWhileUnloadedTests {
         #expect(try fixture.startPosition() == 0)
     }
 
+    @Test("A later handover at the start beats an earlier seek")
+    func handoverAtTheStartAfterSeek() throws {
+        let fixture = Fixture()
+        defer { fixture.manager.stopForOutputTransfer() }
+        try fixture.reset(at: 20)
+        fixture.manager.seek(to: 30)
+        fixture.handOver(at: 0)
+
+        #expect(try fixture.startPosition() == 0)
+    }
+
     @Test("A seek in another song leaves the position saved at a reset alone")
     func seekInAnotherSong() throws {
         let fixture = Fixture()
