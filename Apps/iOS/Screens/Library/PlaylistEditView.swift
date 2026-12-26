@@ -161,6 +161,7 @@ struct PlaylistEditView: View {
     @Environment(\.appReduceMotion) private var reduceMotion
     @State private var songs: [EditableSong]
     @State private var selection: Set<UUID> = []
+    @State private var pendingRemoval = PendingPlaylistEditRemoval()
     @State private var failureMessage: String?
     @State private var isAddingSongs = false
     @State private var isFinishing = false
@@ -251,6 +252,7 @@ struct PlaylistEditView: View {
                 songs.append(contentsOf: newSongs.map { EditableSong(song: $0) })
             }
         }
+        .playlistEditRemovalConfirmation($pendingRemoval, playlistName: playlistName, onConfirm: remove)
         .alert(
             "Couldn't Save Changes",
             isPresented: Binding(
@@ -284,7 +286,7 @@ struct PlaylistEditView: View {
 
     private var deleteButton: some View {
         Button(role: .destructive) {
-            deleteSelected()
+            confirmDeleteSelected()
         } label: {
             Image(systemName: "trash")
         }
@@ -403,17 +405,20 @@ struct PlaylistEditView: View {
         }
     }
 
-    private func deleteSelected() {
-        remove(songs: songs.filter { selection.contains($0.id) })
+    private func confirmDeleteSelected() {
+        AppHaptic.selection.play()
+        pendingRemoval.request(
+            songs.filter { selection.contains($0.id) }.map { .init(id: $0.id, title: $0.song.title) }
+        )
     }
 
-    private func remove(songs doomed: [EditableSong]) {
+    private func remove(rowIDs: Set<UUID>) {
+        let doomed = songs.filter { rowIDs.contains($0.id) }
         guard !doomed.isEmpty else { return }
         let previous = songs
         let doomedIDs = Set(doomed.map(\.id))
         songs.removeAll { doomedIDs.contains($0.id) }
         selection.subtract(doomedIDs)
-        AppHaptic.selection.play()
 
         enqueue {
             var failed: [EditableSong] = []
