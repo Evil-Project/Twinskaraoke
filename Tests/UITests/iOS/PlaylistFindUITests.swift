@@ -30,6 +30,55 @@ final class PlaylistFindUITests: XCTestCase {
         )
     }
 
+    /// Playing one of the matches used to queue only the matches. The fixture
+    /// playlist is Wake Me Up Before You Go-Go, Hero, Cure For Me.
+    func testPlayingAFoundSongQueuesTheWholePlaylist() throws {
+        let app = openFixturePlaylist()
+        find("hero", expecting: "PlaylistDetail.song.0.ui-search-song-2", in: app)
+        tap("PlaylistDetail.song.0.ui-search-song-2", in: app)
+
+        openQueue(in: app)
+        XCTAssertTrue(queued("1. Cure For Me", in: app).waitForExistence(timeout: 8), "Expected the playlist to go on after Hero.")
+    }
+
+    func testPlayDuringASearchStartsTheWholePlaylist() throws {
+        let app = openFixturePlaylist()
+        find("cure", expecting: "PlaylistDetail.song.0.ui-search-song-3", in: app)
+        app.buttons["Play playlist"].firstMatch.tap()
+
+        openQueue(in: app)
+        XCTAssertTrue(queued("1. Hero", in: app).waitForExistence(timeout: 8), "Expected Play to start at the first song.")
+        XCTAssertTrue(queued("2. Cure For Me", in: app).exists)
+    }
+
+    private func find(_ query: String, expecting identifier: String, in app: XCUIApplication) {
+        tap("PlaylistDetail.moreActions", in: app)
+        tap("PlaylistDetail.find", in: app)
+        let field = findField(in: app)
+        XCTAssertTrue(waitUntil(timeout: 5) { field.isHittable }, "Expected the find field to open.")
+        field.tap()
+        field.typeText(query + "\n")
+        let match = element(identifier, in: app)
+        XCTAssertTrue(waitUntil(timeout: 8) { match.exists && match.isHittable }, "Expected a match for \(query).")
+        let firstSong = element("PlaylistDetail.song.0.ui-search-song-1", in: app)
+        XCTAssertTrue(waitUntil(timeout: 5) { !firstSong.exists }, "Expected only the matches.")
+    }
+
+    private func openQueue(in app: XCUIApplication) {
+        let mini = element("MiniPlayerBar", in: app)
+        XCTAssertTrue(mini.waitForExistence(timeout: 8), "Expected the mini player.")
+        let start = mini.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.25))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: 400, thenHoldForDuration: 0.1)
+        let queueButton = app.buttons["PlayerToolbar.PlayingNext"].firstMatch
+        XCTAssertTrue(waitUntil(timeout: 8) { queueButton.isHittable }, "Expected the queue button.")
+        queueButton.tap()
+    }
+
+    private func queued(_ label: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
+    }
+
     private func openFixturePlaylist() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-UITestMode", "1", "-UITestInitialSection", "search"]

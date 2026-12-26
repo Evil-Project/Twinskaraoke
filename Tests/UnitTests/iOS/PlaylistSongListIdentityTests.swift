@@ -54,6 +54,35 @@ struct PlaylistSongListIdentityTests {
         #expect(withoutAudio != reordered)
     }
 
+    /// Tapping one of three matches used to queue only those three.
+    @Test func aSongFoundInAPlaylistPlaysInTheWholePlaylist() {
+        let playlist = Playlist(id: "mine", name: "Mine", songCount: 3, mosaicMedia: nil, songListDTOs: nil)
+        let songs = [Self.song("one"), Self.song("two"), Self.song("three")]
+
+        let shown = PlaylistSongList(playlist: playlist, songs: songs)
+        let found = PlaylistSongList(playlist: playlist, songs: [songs[1]], wholePlaylist: songs)
+
+        #expect(shown.playbackQueue.map(\.id) == ["one", "two", "three"])
+        #expect(found.playbackQueue.map(\.id) == ["one", "two", "three"])
+    }
+
+    /// The rows of a search keep their Play closures while the list compares
+    /// equal, so a change to the rest of the playlist has to reach them.
+    @Test func aChangeOutsideTheMatchesChangesTheList() {
+        let playlist = Playlist(id: "mine", name: "Mine", songCount: 2, mosaicMedia: nil, songListDTOs: nil)
+        let songs = [Self.song("one"), Self.song("two")]
+        let found = PlaylistSongList(playlist: playlist, songs: [songs[1]], wholePlaylist: songs)
+        let rebuilt = PlaylistSongList(playlist: playlist, songs: [songs[1]], wholePlaylist: songs)
+        let grown = PlaylistSongList(
+            playlist: playlist,
+            songs: [songs[1]],
+            wholePlaylist: songs + [Self.song("three")]
+        )
+
+        #expect(found == rebuilt)
+        #expect(found != grown)
+    }
+
     private static func song(
         _ id: String,
         title: String? = nil,

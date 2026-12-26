@@ -105,6 +105,20 @@ final class LibrarySongsViewModel {
         return sorted
     }
 
+    /// The loaded songs in the chosen order, whatever the search shows: what
+    /// Play and Shuffle play, and what a tapped song plays in. Read it when
+    /// something is played, not in a view's body: it may sort. Before any page
+    /// has loaded, the server's matches are all there is.
+    var playbackQueue: [Song] { songs.isEmpty ? displayedSongs : sortedSongs }
+
+    /// `playbackQueue`, with `song` added when only the server's search knows
+    /// it so far.
+    func playbackQueue(for song: Song) -> [Song] {
+        let queue = playbackQueue
+        guard !queue.contains(where: { $0.id == song.id }) else { return queue }
+        return Self.sorted([song] + queue, by: sort)
+    }
+
     private static func sorted(_ songs: [Song], by sort: LibrarySongSort) -> [Song] {
         switch sort {
         case .recentlyAdded:

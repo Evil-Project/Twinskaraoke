@@ -11,19 +11,29 @@ import SwiftUI
 struct PlaylistSongList: View, Equatable {
     let playlist: Playlist
     let songs: [Song]
+    /// The whole playlist while `songs` holds only the matches of a search.
+    var wholePlaylist: [Song]?
     var rowHorizontalPadding: CGFloat = AM.Spacing.screenMargin
+
+    /// What a tapped song plays in. A search narrows what is shown, not what
+    /// plays after the song.
+    var playbackQueue: [Song] { wholePlaylist ?? songs }
 
     /// Not the synthesized `==`: `Song` and `Playlist` compare by id only, so
     /// the detail fetch landing with the artists, durations and artwork that
     /// the list DTOs lack would compare equal and leave the rows stale.
     /// Compares every `Song` field instead: a row draws some of them, and its
-    /// Play closure hands the captured `Song` (and the whole list as context)
-    /// to the player, which reads the rest — `audioURL` falls back to `oss`.
+    /// Play closure hands the captured `Song` (and the queue as context) to
+    /// the player, which reads the rest — `audioURL` falls back to `oss`.
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.playlist.id == rhs.playlist.id
             && lhs.rowHorizontalPadding == rhs.rowHorizontalPadding
-            && lhs.songs.count == rhs.songs.count
-            && zip(lhs.songs, rhs.songs).allSatisfy { RowContent($0) == RowContent($1) }
+            && sameContent(lhs.songs, rhs.songs)
+            && sameContent(lhs.wholePlaylist ?? [], rhs.wholePlaylist ?? [])
+    }
+
+    private static func sameContent(_ lhs: [Song], _ rhs: [Song]) -> Bool {
+        lhs.count == rhs.count && zip(lhs, rhs).allSatisfy { RowContent($0) == RowContent($1) }
     }
 
     private struct RowContent: Equatable {
@@ -78,6 +88,6 @@ struct PlaylistSongList: View, Equatable {
 
     private func play(_ song: Song) {
         AppHaptic.selection.play()
-        PlaylistPlayback.play(song, from: playlist, context: songs)
+        PlaylistPlayback.play(song, from: playlist, context: playbackQueue)
     }
 }

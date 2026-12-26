@@ -684,7 +684,7 @@ struct PlaylistDetailView: View {
                     }
                 playlistTitleBlock(alignment: .leading)
                 if !displayedSongs.isEmpty {
-                    actionButtons(songs: displayedSongs, horizontalPadding: 0)
+                    actionButtons(songs: songs, horizontalPadding: 0)
                 }
             }
             .frame(width: 320, alignment: .topLeading)
@@ -776,11 +776,12 @@ struct PlaylistDetailView: View {
         if !displayedSongs.isEmpty {
             VStack(spacing: 0) {
                 if showsActionButtons, !isWideOverview {
-                    actionButtons(songs: displayedSongs)
+                    actionButtons(songs: songs)
                 }
                 PlaylistSongList(
                     playlist: playlist,
                     songs: displayedSongs,
+                    wholePlaylist: isSearching ? songs : nil,
                     rowHorizontalPadding: rowHorizontalPadding
                 )
                 .equatable()
