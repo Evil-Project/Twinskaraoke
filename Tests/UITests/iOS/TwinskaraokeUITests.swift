@@ -1161,6 +1161,12 @@ final class TwinskaraokeUITests: XCTestCase {
         XCTAssertTrue(slider.waitForExistence(timeout: 8))
         slider.adjust(toNormalizedSliderPosition: 0.4)
         XCUIDevice.shared.press(.home)
+        // The app saves as it leaves the foreground, so don't end it before that.
+        // `waitUntil` sleeps on the main thread, where `state` would never change.
+        let leftForeground = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "state != %lu", XCUIApplication.State.runningForeground.rawValue), object: app
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [leftForeground], timeout: 15), .completed)
         app.terminate()
         app.launchArguments = arguments
         app.launch()
