@@ -36,12 +36,15 @@ extension SystemIntentPlaybackTests {
     }
 
     private func empty(_ player: AudioPlayerManager) async throws {
+        player.sleepTimer.cancel()
         player.stopRadioPlayback()
         reset(player)
         if player.isShuffled { player.toggleShuffle() }
         player.replaceCompanionQueue([])
         player.repeatMode = .off
         player.progress = 0
+        // The song is gone, so this takes it off the lock screen.
+        player.updateNowPlayingInfo(reloadArtwork: false)
         // The other tests expect Play to work at once, too.
         try await waitForPlayback {
             player.audioSessionController.performWhenReady({}, replacingPending: true)
@@ -65,6 +68,8 @@ final class StalledServer {
         let descriptor = socket(AF_INET, SOCK_STREAM, 0)
         try check(descriptor)
         self.descriptor = descriptor
+        var isReady = false
+        defer { if !isReady { close(descriptor) } } // `deinit` doesn't run then.
         // Port 0 asks the system for a free one, which it writes back.
         var socketAddress = sockaddr_in()
         var length = socklen_t(MemoryLayout<sockaddr_in>.size)
@@ -80,6 +85,7 @@ final class StalledServer {
             return UInt16(bigEndian: pointer.pointee.sin_port)
         }
         address = try #require(URL(string: "https://127.0.0.1:\(port)"))
+        isReady = true
     }
 
     deinit {

@@ -184,13 +184,20 @@ extension SystemIntentPlaybackTests {
             expectPaused(player)
             let paused = player.playbackTime
             #expect((30.2 ..< 35).contains(paused))
-            try await Task.sleep(for: .milliseconds(400))
+            // The player reports the position it stored, so ask the engine
+            // whether the sound stopped, too.
+            let engine = try #require(player.loadedEngine)
+            let enginePosition = engine.currentTime
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(!engine.isPlaying)
+            #expect(!engine.isEngineRunning)
+            #expect(engine.currentTime == enginePosition)
             #expect(player.playbackTime == paused)
 
             player.togglePlayPause()
             #expect(player.isPlaying)
+            #expect(player.playbackTime < paused + 0.4)
             try await waitForPlayback { player.playbackTime > paused + 0.2 }
-            #expect(player.playbackTime < paused + 5)
         }
     }
 
