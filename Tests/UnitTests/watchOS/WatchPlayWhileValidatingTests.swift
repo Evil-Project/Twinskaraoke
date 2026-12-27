@@ -37,6 +37,21 @@ struct WatchPlayWhileValidatingTests {
         #expect(fixture.playedCachedFile)
     }
 
+    /// The radio reports the ID of the song on air, which can be this one.
+    @Test("Tuning in to the radio drops the check of the same song")
+    func radioDuringCheck() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        fixture.handOver(at: 10)
+
+        fixture.manager.togglePlayPause()
+        fixture.tuneIn()
+
+        // The radio's own player isn't built by `makePlayer`.
+        try await ContinuousClock().sleep(for: .milliseconds(500))
+        #expect(fixture.starts.isEmpty)
+    }
+
     @MainActor
     private final class Fixture {
         private let songID = "watch-validating-\(UUID().uuidString)"
@@ -56,7 +71,10 @@ struct WatchPlayWhileValidatingTests {
 
         /// Where each player built so far starts.
         var starts: [Double] { players.map { $0.soughtTo ?? 0 } }
-        var playedCachedFile: Bool { urls.allSatisfy { $0?.lastPathComponent == cachedFile.lastPathComponent } }
+        /// Not by name alone: the streamed song has the same one.
+        var playedCachedFile: Bool {
+            urls.allSatisfy { $0?.isFileURL == true && $0?.lastPathComponent == cachedFile.lastPathComponent }
+        }
 
         init() throws {
             let caches = try #require(FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first)
@@ -71,12 +89,20 @@ struct WatchPlayWhileValidatingTests {
             try FileManager.default.moveItem(at: audio, to: cachedFile)
         }
 
-        func handOver(at position: Double) {
-            let song = Song(
+        private var song: Song {
+            Song(
                 id: songID, title: "Cached", duration: 60,
                 absolutePath: "https://example.invalid/\(songID).mp3", cloudflareID: nil, coverArt: nil,
                 originalArtists: ["Artist"], coverArtists: ["Artist"], userUploaded: nil
             )
+        }
+
+        /// The stream is a local file, so the test needs no network.
+        func tuneIn() {
+            manager.playRadio(streamURL: cachedFile, song: song, artworkURL: nil)
+        }
+
+        func handOver(at position: Double) {
             manager.applyCompanionSnapshot(CompanionPlayback.Snapshot(
                 sessionID: UUID(), revision: 1, owner: .watch, song: song, queue: [song], isPlaying: false,
                 isRadio: false, position: position, duration: 60, isShuffled: false, repeatSetting: .off,

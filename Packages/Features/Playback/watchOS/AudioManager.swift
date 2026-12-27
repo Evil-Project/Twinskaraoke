@@ -90,8 +90,8 @@ class AudioManager {
     // without touching the audio-session handlers in `cancellables`.
     private var playerCancellables = Set<AnyCancellable>()
     private var metadataToken: UUID?
-    /// Identifies the latest `prepareAndPlay`, so the cache check of an
-    /// earlier one can't build a second player for the same song.
+    /// Identifies the latest `prepareAndPlay` or `playRadio`, so the cache
+    /// check of an earlier song can't replace the player that followed it.
     private var prepareToken = UUID()
     private var startupTimeout: Task<Void, Never>?
     private var remoteCommandTargets: [(command: MPRemoteCommand, target: Any)] = []
@@ -464,6 +464,7 @@ class AudioManager {
         }
         cleanupPlayer()
         metadataToken = nil
+        prepareToken = UUID()
         cancellables.removeAll()
         setupInterruptionHandler()
 
