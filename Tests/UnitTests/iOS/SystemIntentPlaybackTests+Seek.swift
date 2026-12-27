@@ -77,8 +77,7 @@ extension SystemIntentPlaybackTests {
     @Test("A seek while a song loads is shown once the load has stopped", arguments: LoadEnd.allCases)
     func seekWhileLoadingIsShown(end: LoadEnd) async throws {
         let player = AudioPlayerManager.shared
-        // iOS refuses plain HTTP, so the load fails without a request.
-        let song = remoteSong(scheme: end == .failure ? "http" : "https")
+        let song = end == .failure ? refusedSong() : remoteSong()
         defer {
             reset(player)
             AudioCacheStore.removeSongCache(for: song.id)
@@ -106,6 +105,16 @@ extension SystemIntentPlaybackTests {
         // The reset ended the audio session, and other tests expect Play to
         // take effect at once.
         try await waitUntil { player.audioSessionController.performWhenReady({}, replacingPending: true) }
+    }
+
+    /// iOS refuses plain HTTP, so loading this song fails without a request.
+    private func refusedSong() -> Song {
+        let id = "seek-test-\(UUID().uuidString)"
+        return Song(
+            id: id, title: "Refused", duration: 60, absolutePath: "http://example.invalid/\(id).wav",
+            cloudflareID: nil, coverArt: nil, originalArtists: ["Simulator"], coverArtists: ["Simulator"],
+            userUploaded: nil
+        )
     }
 
     /// Moves the slider to the middle of the song, then checks the position the
@@ -172,10 +181,10 @@ extension SystemIntentPlaybackTests {
         try #require(condition())
     }
 
-    private func remoteSong(scheme: String = "https") -> Song {
+    private func remoteSong() -> Song {
         let id = "seek-test-\(UUID().uuidString)"
         return Song(
-            id: id, title: "Seek Test", duration: 60, absolutePath: "\(scheme)://example.invalid/\(id).wav",
+            id: id, title: "Seek Test", duration: 60, absolutePath: "https://example.invalid/\(id).wav",
             cloudflareID: nil, coverArt: nil, originalArtists: ["Simulator"], coverArtists: ["Simulator"],
             userUploaded: nil
         )
