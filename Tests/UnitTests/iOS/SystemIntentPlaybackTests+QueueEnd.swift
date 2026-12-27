@@ -30,6 +30,7 @@ extension SystemIntentPlaybackTests {
         // finishes without a download.
         try cacheSilence(for: song)
         try await waitUntil { !player.isRemotePlaybackCaching }
+        try #require(player.loadFailure == nil)
         #expect(!player.isPlaying)
         #expect(player.currentSong == song)
 
@@ -40,8 +41,43 @@ extension SystemIntentPlaybackTests {
         #expect(player.isPlaybackRequested)
     }
 
-    @Test("Next on the last song stops it on AirPlay")
-    func nextStopsAnAirPlaySong() async throws {
+    @Test("Next on the last song stops it while AirPlay starts")
+    func nextStopsAStartingAirPlaySong() async throws {
+        try await withAirPlaySong { player, song in
+            player.skipToNext()
+
+            #expect(!player.isPlaybackRequested)
+            #expect(!player.isPlaying)
+            #expect(player.currentSong == song)
+        }
+    }
+
+    @Test(
+        "Next on the last song stops it while it plays over AirPlay",
+        .enabled(if: audioOutputAvailable, "Needs an audio output device.")
+    )
+    func nextStopsAPlayingAirPlaySong() async throws {
+        try await withAirPlaySong { player, song in
+            let samples = try #require(player.airPlaySamples)
+            try await waitUntil { player.isPlaying && samples.position > 5 }
+
+            player.skipToNext()
+            #expect(!player.isPlaybackRequested)
+            #expect(!player.isPlaying)
+            #expect(player.currentSong == song)
+
+            // The renderer stops on its own queue, so let its last clock tick
+            // arrive before comparing.
+            try await Task.sleep(for: .milliseconds(200))
+            let stoppedAt = samples.position
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(samples.position == stoppedAt)
+        }
+    }
+
+    /// Runs `body` with Autoplay off and the only song just started over
+    /// AirPlay at 0:05.
+    private func withAirPlaySong(_ body: (AudioPlayerManager, Song) async throws -> Void) async throws {
         let player = AudioPlayerManager.shared
         let previousAutoplay = player.autoplayEnabled
         let song = remoteSong()
@@ -59,11 +95,6 @@ extension SystemIntentPlaybackTests {
         player.currentPlaybackURL = file
         player.startAirPlaySamples(file, position: 5)
         try #require(player.isPlaybackRequested)
-
-        player.skipToNext()
-
-        #expect(!player.isPlaybackRequested)
-        #expect(!player.isPlaying)
-        #expect(player.currentSong == song)
+        try await body(player, song)
     }
 }
