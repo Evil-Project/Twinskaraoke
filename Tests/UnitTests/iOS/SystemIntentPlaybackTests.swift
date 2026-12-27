@@ -374,7 +374,7 @@ struct SystemIntentPlaybackTests {
         player.seek(to: 1 - remaining / player.playbackDuration)
     }
 
-    private func waitForPlayback(_ condition: () -> Bool) async throws {
+    func waitForPlayback(_ condition: () -> Bool) async throws {
         let deadline = ContinuousClock.now + .seconds(8)
         while !condition(), ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(15))
@@ -590,7 +590,7 @@ struct SystemIntentPlaybackTests {
         #expect(player.playbackTime >= 5)
     }
 
-    private func cachedSong(index: Int, seconds: Int = 60) throws -> Song {
+    func cachedSong(index: Int, seconds: Int = 60) throws -> Song {
         let id = "system-intent-test-\(UUID().uuidString)-\(index)"
         _ = AudioCacheStore.ensureSongDirectory(for: id)
         let url = AudioCacheStore.mainAudioURL(for: id, sourceURL: URL(string: "https://example.invalid/silence.wav")!)
