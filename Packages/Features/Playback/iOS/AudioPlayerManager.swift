@@ -2256,12 +2256,9 @@ final class AudioPlayerManager {
         case .autoplay:
             fetchAutoplaySongs()
         case .stop:
-            loadedEngine?.pause()
-            setPlaybackState(
-                playing: false,
-                buffering: false,
-                reason: "playNextOrRandom.endOfQueue"
-            )
+            // Not only the engine: Next can come while the song still loads or
+            // while it plays over AirPlay.
+            pauseCurrentPlayback(source: "endOfQueue")
             #if canImport(UIKit)
                 endTrackTransitionBackgroundTask()
             #endif
