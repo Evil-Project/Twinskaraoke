@@ -3135,7 +3135,7 @@ final class AudioPlayerManager {
         }
     }
 
-    private func audioSessionInterruptionBegan() {
+    func audioSessionInterruptionBegan() {
         guard phoneAudioAllowed else { return }
         let wasRequested = isPlaybackRequested
         // A second deactivation can arrive before the first one's resumption
@@ -3155,7 +3155,7 @@ final class AudioPlayerManager {
         }
     }
 
-    private func audioSessionInterruptionEnded(shouldResume: Bool) {
+    func audioSessionInterruptionEnded(shouldResume: Bool) {
         guard phoneAudioAllowed else { return }
         sleepTimer.checkExpiry()
         DebugLogger.log(

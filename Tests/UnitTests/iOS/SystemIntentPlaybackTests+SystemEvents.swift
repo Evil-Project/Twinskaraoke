@@ -91,7 +91,7 @@ extension SystemIntentPlaybackTests {
         }
     }
 
-    private func start(_ source: Source, on player: AudioPlayerManager, from server: StalledServer) {
+    func start(_ source: Source, on player: AudioPlayerManager, from server: StalledServer) {
         switch source {
         case .song:
             let songs = server.songs(2)
@@ -114,7 +114,7 @@ extension SystemIntentPlaybackTests {
     }
 
     /// The player receives these notifications through the main queue.
-    private func deliverMainQueue() async {
+    func deliverMainQueue() async {
         await withCheckedContinuation { continuation in
             DispatchQueue.main.async { continuation.resume() }
         }
