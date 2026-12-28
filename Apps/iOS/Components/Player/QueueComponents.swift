@@ -76,12 +76,13 @@ struct QueueRow: View {
             } label: {
                 Label("More actions", systemImage: "ellipsis")
                     .font(AM.Font.groupHeader)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.secondary)
                     .labelStyle(.iconOnly)
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())
             }
-            .buttonStyle(PressableButtonStyle(scale: 0.88, dim: 0.65, haptic: .selection))
+            // As in `SongRow`, which says why.
+            .buttonStyle(.borderless)
             .accessibilityLabel("More actions")
             .accessibilityHint("Shows actions for \(song.title).")
         }

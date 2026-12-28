@@ -8,10 +8,24 @@ import UIKit
 /// the label names its own.
 @MainActor
 struct SongRowMenuTests {
+    private static let song = UITestFixtures.song(id: "row-menu", title: "Hero", artist: "Mili")
+
     @Test(arguments: [ColorScheme.light, .dark])
-    func theMoreActionsDotsStayGray(scheme: ColorScheme) async throws {
-        let song = UITestFixtures.song(id: "row-menu", title: "Hero", artist: "Mili")
-        let row = SongRow(song: song, size: .regular, showsArtwork: false)
+    func theDotsOfASongRowStayGray(scheme: ColorScheme) async throws {
+        try await expectGrayDots(in: SongRow(song: Self.song, size: .regular, showsArtwork: false), scheme: scheme)
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark])
+    func theDotsOfAQueueRowStayGray(scheme: ColorScheme) async throws {
+        let row = QueueRow(song: Self.song, position: 2, isPlayingNext: false, onPlay: {}, onRemove: {})
+            .environment(AudioPlayerManager.shared)
+        try await expectGrayDots(in: row, scheme: scheme)
+    }
+
+    private func expectGrayDots(
+        in row: some View, scheme: ColorScheme, sourceLocation: SourceLocation = #_sourceLocation
+    ) async throws {
+        let row = row
             .background(Color(.systemBackground))
             .tint(.red)
             .environment(\.colorScheme, scheme)
@@ -33,9 +47,9 @@ struct SongRowMenuTests {
             try await Task.sleep(for: .milliseconds(20))
             colors = Self.colors(in: menu, of: host.view)
         }
-        try #require(colors.count > 1, "The dots were not drawn.")
+        try #require(colors.count > 1, "The dots were not drawn.", sourceLocation: sourceLocation)
         let tinted = colors.filter { ($0.max() ?? 0) - ($0.min() ?? 0) > 12 }
-        #expect(tinted.isEmpty, "Expected only shades of gray.")
+        #expect(tinted.isEmpty, "Expected only shades of gray.", sourceLocation: sourceLocation)
     }
 
     /// Red, green and blue of every different pixel in `rect`.
