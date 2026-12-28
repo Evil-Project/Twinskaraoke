@@ -39,6 +39,10 @@ extension SystemIntentPlaybackTests {
             if onAirPlay {
                 player.startAirPlaySamples(file, position: 5)
                 player.streamPlaybackRequested = false
+            } else {
+                await open(file, in: player.avEngine)
+                player.avEngine.finishOutgoingDeckForTesting()
+                try #require(player.avEngine.currentURL == file)
             }
             // Until Autoplay has found a song, the ended one counts as playing.
             player.setPlaybackState(playing: true, buffering: false)
@@ -60,6 +64,14 @@ extension SystemIntentPlaybackTests {
             player.togglePlayPause()
             #expect(!player.isPlaying)
             #expect(player.lastKnownPlaybackTime == 5)
+
+            // Another engine that opens the file afterwards tells when the
+            // first one would have been done.
+            let other = AVEnginePlayback()
+            defer { other.stop() }
+            await open(file, in: other)
+            #expect(player.loadedEngine?.currentURL == nil)
+            #expect(player.loadedEngine?.isPlaying == false)
         }
     }
 
@@ -85,6 +97,12 @@ extension SystemIntentPlaybackTests {
             #expect(engine.isPlaying)
             #expect(player.isPlaying)
             #expect(player.currentSong == song)
+        }
+    }
+
+    private func open(_ file: URL, in engine: AVEnginePlayback) async {
+        await withCheckedContinuation { opened in
+            engine.play(url: file, onReady: { opened.resume() })
         }
     }
 
