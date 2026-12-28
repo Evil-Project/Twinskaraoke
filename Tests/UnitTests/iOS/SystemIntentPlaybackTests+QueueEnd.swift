@@ -43,9 +43,11 @@ extension SystemIntentPlaybackTests {
 
     @Test("Next on the last song stops it while AirPlay starts")
     func nextStopsAStartingAirPlaySong() async throws {
-        try await withAirPlaySong { player, song in
-            player.skipToNext()
+        try await withCachedSong { player, song, file in
+            player.startAirPlaySamples(file, position: 5)
+            try #require(player.isPlaybackRequested)
 
+            player.skipToNext()
             #expect(!player.isPlaybackRequested)
             #expect(!player.isPlaying)
             #expect(player.currentSong == song)
@@ -57,7 +59,8 @@ extension SystemIntentPlaybackTests {
         .enabled(if: audioOutputAvailable, "Needs an audio output device.")
     )
     func nextStopsAPlayingAirPlaySong() async throws {
-        try await withAirPlaySong { player, song in
+        try await withCachedSong { player, song, file in
+            player.startAirPlaySamples(file, position: 5)
             let samples = try #require(player.airPlaySamples)
             try await waitUntil { player.isPlaying && samples.position > 5 }
 
@@ -66,35 +69,63 @@ extension SystemIntentPlaybackTests {
             #expect(!player.isPlaying)
             #expect(player.currentSong == song)
 
-            // The renderer stops on its own queue, so let its last clock tick
-            // arrive before comparing.
-            try await Task.sleep(for: .milliseconds(200))
-            let stoppedAt = samples.position
-            try await Task.sleep(for: .milliseconds(500))
-            #expect(samples.position == stoppedAt)
+            // The renderer pauses on its own queue, so the position may still
+            // move a little. While it plays, it moves 20 times a second.
+            var position = samples.position
+            var unchangedSince = ContinuousClock.now
+            try await waitUntil {
+                if samples.position != position {
+                    position = samples.position
+                    unchangedSince = .now
+                }
+                return ContinuousClock.now - unchangedSince >= .milliseconds(500)
+            }
         }
     }
 
-    /// Runs `body` with Autoplay off and the only song just started over
-    /// AirPlay at 0:05.
-    private func withAirPlaySong(_ body: (AudioPlayerManager, Song) async throws -> Void) async throws {
+    @Test(
+        "Next stops the last song after Autoplay was turned off while it looked for songs",
+        .enabled(if: audioOutputAvailable, "Needs an audio output device.")
+    )
+    func nextStopsAfterAutoplayIsTurnedOff() async throws {
+        try await withCachedSong { player, song, file in
+            player.autoplayEnabled = true
+            player.startPlayingFile(file)
+            let engine = try #require(player.loadedEngine)
+            try await waitUntil { player.isPlaying && engine.isPlaying }
+
+            // The request is taken back before its task runs, so nothing is
+            // sent. The song plays on.
+            player.skipToNext()
+            player.autoplayEnabled = false
+            try #require(engine.isPlaying)
+
+            player.skipToNext()
+            #expect(!engine.isPlaying)
+            #expect(!engine.isEngineRunning)
+            #expect(!player.isPlaybackRequested)
+            #expect(player.currentSong == song)
+        }
+    }
+
+    /// Runs `body` with Autoplay off and an otherwise empty player on a song
+    /// whose file is cached.
+    private func withCachedSong(_ body: (AudioPlayerManager, Song, URL) async throws -> Void) async throws {
         let player = AudioPlayerManager.shared
-        let previousAutoplay = player.autoplayEnabled
+        let previous = (player.autoplayEnabled, player.aiEnabled)
         let song = remoteSong()
         let source = try #require(song.audioURL)
         let file = AudioCacheStore.mainAudioURL(for: song.id, sourceURL: source)
         defer {
             reset(player)
-            player.autoplayEnabled = previousAutoplay
+            (player.autoplayEnabled, player.aiEnabled) = previous
             AudioCacheStore.removeSongCache(for: song.id)
         }
         try await prepare(player)
         try cacheSilence(for: song)
-        player.autoplayEnabled = false
+        (player.autoplayEnabled, player.aiEnabled) = (false, false)
         player.currentSong = song
         player.currentPlaybackURL = file
-        player.startAirPlaySamples(file, position: 5)
-        try #require(player.isPlaybackRequested)
-        try await body(player, song)
+        try await body(player, song, file)
     }
 }
