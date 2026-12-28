@@ -790,6 +790,11 @@ final class AVEnginePlayback {
         return mainPlayer.hasScheduledMedia
     }
 
+    /// Whether the main song is being opened or hasn't played to its end yet.
+    var hasUnfinishedMedia: Bool {
+        singleLoadTask != nil || stemsLoadTask != nil || hasScheduledMedia
+    }
+
     func pause() {
         _paused = true
         suppressionToken &+= 1
