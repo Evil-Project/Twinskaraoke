@@ -85,27 +85,22 @@ struct PlaylistSongListIdentityTests {
 
     /// The Play closures of the rows capture the list, so SwiftUI compares two
     /// lists for every row that scrolls in. While the songs stay the same, that
-    /// must not go through all of them. Measured against a comparison that has
-    /// to, because a fixed limit would depend on the machine.
-    @Test func comparingAnUnchangedListDoesNotGoThroughItsSongs() {
-        let playlist = Playlist(id: "mine", name: "Mine", songCount: 50000, mosaicMedia: nil, songListDTOs: nil)
-        func makeSongs() -> [Song] { (0 ..< 50000).map { Self.song("\($0)", artists: ["Neuro"]) } }
+    /// must not go through all of them.
+    @Test func anUnchangedListIsNotReadSongBySong() {
+        func makeSongs() -> [Song] { ["one", "two", "three"].map { Self.song($0) } }
         let songs = makeSongs()
-        let shown = PlaylistSongList(playlist: playlist, songs: [songs[1]], wholePlaylist: songs)
-        let scrolled = PlaylistSongList(playlist: playlist, songs: [songs[1]], wholePlaylist: songs)
-        let reloaded = PlaylistSongList(playlist: playlist, songs: [songs[1]], wholePlaylist: makeSongs())
-
-        let clock = ContinuousClock()
-        var isEqual = false
-        let goingThroughAll = clock.measure { isEqual = shown == reloaded }
-        #expect(isEqual)
-
-        var allEqual = true
-        let tenRows = clock.measure {
-            for _ in 0 ..< 10 where shown != scrolled { allEqual = false }
+        let sameSongs = songs
+        var compared = 0
+        func isSame(_ lhs: Song, _ rhs: Song) -> Bool {
+            compared += 1
+            return lhs == rhs
         }
-        #expect(allEqual)
-        #expect(tenRows < goingThroughAll)
+
+        #expect(PlaylistSongList.sameContent(songs, sameSongs, isSame: isSame))
+        #expect(compared == 0)
+
+        #expect(PlaylistSongList.sameContent(songs, makeSongs(), isSame: isSame))
+        #expect(compared == 3)
     }
 
     private static func song(

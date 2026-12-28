@@ -32,20 +32,21 @@ struct PlaylistSongList: View, Equatable {
             && sameContent(lhs.wholePlaylist ?? [], rhs.wholePlaylist ?? [])
     }
 
-    private static func sameContent(_ lhs: [Song], _ rhs: [Song]) -> Bool {
-        lhs.count == rhs.count
-            && (sharesStorage(lhs, rhs) || zip(lhs, rhs).allSatisfy { RowContent($0) == RowContent($1) })
-    }
-
-    /// Two copies of one array, which can't differ. This runs for every row
-    /// that scrolls in, not only on a pass of the screen: the rows' Play
-    /// closures capture the list, and SwiftUI compares a new closure with the
-    /// one it replaces. Going through a long playlist each time cost a good
-    /// part of a frame.
-    private static func sharesStorage(_ lhs: [Song], _ rhs: [Song]) -> Bool {
-        lhs.withUnsafeBufferPointer { lhs in
+    /// Two copies of one array can't differ, so they are not read. This runs
+    /// for every row that scrolls in, not only on a pass of the screen: the
+    /// rows' Play closures capture the list, and SwiftUI compares a new closure
+    /// with the one it replaces. Going through a long playlist each time cost
+    /// a good part of a frame.
+    static func sameContent(
+        _ lhs: [Song],
+        _ rhs: [Song],
+        isSame: (Song, Song) -> Bool = { RowContent($0) == RowContent($1) }
+    ) -> Bool {
+        guard lhs.count == rhs.count else { return false }
+        let isOneArray = lhs.withUnsafeBufferPointer { lhs in
             rhs.withUnsafeBufferPointer { lhs.baseAddress == $0.baseAddress }
         }
+        return isOneArray || zip(lhs, rhs).allSatisfy(isSame)
     }
 
     private struct RowContent: Equatable {
