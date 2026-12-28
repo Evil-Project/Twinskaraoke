@@ -124,7 +124,7 @@ struct MarqueeTextPhaseTests {
         #expect(immediate.isApproximatelyEqual(to: travel / 4))
     }
 
-    /// `startDate` is only ever set to the present, so a negative elapsed means
+    /// A cycle only ever starts in the present, so a negative elapsed means
     /// the clock moved underneath us. Restarting the cycle beats a negative
     /// offset, which would push the text off to the right.
     @Test("A clock that moves backwards restarts the cycle")

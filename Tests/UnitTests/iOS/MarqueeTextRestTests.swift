@@ -9,6 +9,7 @@ private final class MarqueeHostState {
     var text = "A title that is far too long for its row"
     var repeats: Bool
     var isPaused = true
+    var scenePhase = ScenePhase.active
 
     init(repeats: Bool) {
         self.repeats = repeats
@@ -26,7 +27,7 @@ private struct MarqueeHost: View {
         )
         .frame(width: 100, height: 40)
         .background(.white)
-        .environment(\.scenePhase, .active)
+        .environment(\.scenePhase, state.scenePhase)
     }
 }
 
@@ -35,11 +36,11 @@ private struct MarqueeHost: View {
 @MainActor
 @Suite("Marquee at rest", .serialized)
 struct MarqueeTextRestTests {
-    /// A pass of the title takes about half a second.
-    fileprivate static let speed: CGFloat = 600
+    /// A pass of the title takes less than a second.
+    fileprivate static let speed: CGFloat = 400
     fileprivate static let dwell: TimeInterval = 0.2
-    /// Longer than a pass and its dwell, so a title that repeats never stands
-    /// still for it.
+    /// Much longer than the dwell, so a title that repeats never stands still
+    /// for it.
     private static let stillness: Duration = .seconds(1)
 
     @Test("Without repeating, the title scrolls once and rests at its start")
@@ -70,6 +71,25 @@ struct MarqueeTextRestTests {
                 try await waitUntil("it scrolls again") { picture() != start }
                 try await waitUntil("it is back at its start") { picture() == start }
             }
+        }
+    }
+
+    @Test("A title interrupted by leaving the app finishes its pass afterwards")
+    func finishesAfterTheBackground() async throws {
+        try await withMarquee(repeats: false) { state, start, picture in
+            try await waitUntil("it scrolls") { picture() != start }
+            state.scenePhase = .background
+            // Longer than the rest of the pass.
+            let interrupted = try await waitUntilStill("it stops where it is", picture) { $0 != start }
+
+            state.scenePhase = .active
+            var pictures = Set<Data>()
+            try await waitUntilStill("it rests at its start", {
+                let current = picture()
+                pictures.insert(current)
+                return current
+            }, where: { $0 == start })
+            #expect(!pictures.subtracting([start, interrupted]).isEmpty, "It jumped to its start.")
         }
     }
 
