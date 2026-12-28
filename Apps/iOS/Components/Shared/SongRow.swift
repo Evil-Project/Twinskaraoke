@@ -165,11 +165,17 @@ struct SongRow<Trailing: View>: View {
                     Label("More Actions", systemImage: "ellipsis")
                         .labelStyle(.iconOnly)
                         .font(.headline)
-                        .foregroundStyle(.secondary)
+                        // The color, not the hierarchical style: that one
+                        // would be a shade of the borderless button's tint.
+                        .foregroundStyle(Color.secondary)
                         .frame(width: 44, height: 44)
                         .contentShape(Circle())
                 }
-                .buttonStyle(PressableButtonStyle(scale: 0.88, dim: 0.65, haptic: .selection))
+                // Not `PressableButtonStyle`: with that one, and with the
+                // default and the plain style, this menu took more than half
+                // of all the work while a long list scrolled (measured on an
+                // iPhone with iOS 27) and made it stutter.
+                .buttonStyle(.borderless)
                 .accessibilityLabel("More Actions")
                 .accessibilityHint("Shows actions for \(song.title).")
             }

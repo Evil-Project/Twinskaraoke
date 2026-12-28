@@ -102,6 +102,12 @@ between idle and playing shadows; don't hand-roll a shadow next to them.
 - Settings-style lists: `InsetGroupedList`. `listRowBackground` on a `List`
   never reaches its rows; it must sit on a `Group` inside the list, which is
   what `InsetGroupedList` does.
+- The "…" menu in a row of a long list: `.buttonStyle(.borderless)` with
+  `Color.secondary` on its label, as in `SongRow`. Any other button style on a
+  `Menu` (`PressableButtonStyle`, the default, `.plain`) doubled the work of
+  scrolling the list on an iPhone; the simulator doesn't show it. The price is
+  the system's press effect instead of ours, without our haptic. A single menu
+  in a toolbar or header keeps `PressableButtonStyle`.
 - Check every new surface under at least the standard theme in light and dark
   plus one website theme.
 
