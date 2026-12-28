@@ -72,6 +72,51 @@ extension SystemIntentPlaybackTests {
         try await expectSeekIsKept(by: player, song: song, at: measuredDuration / 2)
     }
 
+    enum LoadEnd: CaseIterable { case pause, failure, mediaServicesReset }
+
+    @Test("A seek while a song loads is shown once the load has stopped", arguments: LoadEnd.allCases)
+    func seekWhileLoadingIsShown(end: LoadEnd) async throws {
+        let player = AudioPlayerManager.shared
+        let song = end == .failure ? refusedSong() : remoteSong()
+        defer {
+            reset(player)
+            AudioCacheStore.removeSongCache(for: song.id)
+        }
+        try await prepare(player)
+        player.currentSong = song
+        player.togglePlayPause()
+        try #require(player.isRemotePlaybackCaching)
+
+        switch end {
+        case .pause:
+            player.togglePlayPause()
+            player.seek(to: 0.5)
+        case .failure:
+            player.seek(to: 0.5)
+            try await waitUntil { player.loadFailure != nil }
+        case .mediaServicesReset:
+            player.seek(to: 0.5)
+            NotificationCenter.default.post(name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
+            try await waitUntil { !player.isPlaybackRequested }
+        }
+
+        #expect(!player.isPlaybackRequested)
+        #expect(player.playbackTime == 30)
+        // The reset ended the audio session, and other tests expect Play to
+        // take effect at once.
+        try await waitUntil { player.audioSessionController.performWhenReady({}, replacingPending: true) }
+    }
+
+    /// iOS refuses plain HTTP, so loading this song fails without a request.
+    private func refusedSong() -> Song {
+        let id = "seek-test-\(UUID().uuidString)"
+        return Song(
+            id: id, title: "Refused", duration: 60, absolutePath: "http://example.invalid/\(id).wav",
+            cloudflareID: nil, coverArt: nil, originalArtists: ["Simulator"], coverArtists: ["Simulator"],
+            userUploaded: nil
+        )
+    }
+
     /// Moves the slider to the middle of the song, then checks the position the
     /// app shows, the one it saves for the next launch and the one Play starts
     /// at.

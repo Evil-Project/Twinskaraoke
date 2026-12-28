@@ -1018,7 +1018,7 @@ final class AudioPlayerManager {
 
     func activePlaybackTime(for song: Song? = nil) -> TimeInterval {
         if (airPlayHandoffs.isPending || (!isPlaying && !isBuffering)), lastKnownPlaybackTime.isFinite, lastKnownPlaybackTime >= 0 {
-            return lastKnownPlaybackTime
+            return preferredStreamResumeTime(for: song) ?? lastKnownPlaybackTime // where Play will start
         }
         if let airPlaySamples { return airPlaySamples.position }
         if isStreamMode {
@@ -2257,12 +2257,12 @@ final class AudioPlayerManager {
         case .autoplay:
             fetchAutoplaySongs()
         case .stop:
+            // Not only the engine: Next can come while the song still loads or
+            // while it plays over AirPlay.
+            pauseCurrentPlayback(source: "endOfQueue")
+            // Turning Autoplay off while it looks for songs marks the song as
+            // paused, so the pause above leaves the engine playing.
             loadedEngine?.pause()
-            setPlaybackState(
-                playing: false,
-                buffering: false,
-                reason: "playNextOrRandom.endOfQueue"
-            )
             #if canImport(UIKit)
                 endTrackTransitionBackgroundTask()
             #endif
