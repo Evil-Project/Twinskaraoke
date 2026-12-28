@@ -8,7 +8,10 @@ import UIKit
 /// the label names its own.
 @MainActor
 struct SongRowMenuTests {
-    private static let song = UITestFixtures.song(id: "row-menu", title: "Hero", artist: "Mili")
+    /// Not a Neuro cover or an upload: those without artwork ask the server for some.
+    private static let song = UITestFixtures.song(
+        id: "row-menu", title: "Hero", originalArtists: ["Mili"], coverArtists: [], userUploaded: false
+    )
 
     @Test(arguments: [ColorScheme.light, .dark])
     func theDotsOfASongRowStayGray(scheme: ColorScheme) async throws {
