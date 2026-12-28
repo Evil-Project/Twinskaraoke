@@ -100,6 +100,49 @@ extension SystemIntentPlaybackTests {
         }
     }
 
+    @Test("Choosing a song without audio shows the player as stopped", arguments: [false, true])
+    func songWithoutAudioStops(whileAutoplayLooksForSongs: Bool) async throws {
+        try await withLastSong { player, _, file in
+            let reporter = player.playCountReporter
+            let (send, readToken) = (reporter.send, reporter.readToken)
+            defer { (reporter.send, reporter.readToken) = (send, readToken) }
+            reporter.send = { _ in }
+            reporter.readToken = { nil }
+            let silent = Song(
+                id: "no-audio-\(UUID().uuidString)", title: "No Audio", duration: 60, absolutePath: nil,
+                cloudflareID: nil, coverArt: nil, originalArtists: ["Simulator"], coverArtists: ["Simulator"],
+                userUploaded: nil
+            )
+            player.startPlayingFile(file)
+            if whileAutoplayLooksForSongs { player.skipToNext() }
+
+            player.playInOrder(song: silent, context: [silent])
+            #expect(player.currentSong == silent)
+            #expect(!player.isPlaying)
+            #expect(!player.isPlaybackRequested)
+        }
+    }
+
+    @Test("With AI stems, a song has ended once its instrumental has")
+    func instrumentalEndsTheSong() async throws {
+        try await withLastSong { _, _, file in
+            let engine = AVEnginePlayback()
+            defer { engine.stop() }
+            await withCheckedContinuation { opened in
+                engine.playStems(originalURL: file, vocalsURL: file, instrumentsURL: file, startOffset: 0) {
+                    opened.resume()
+                }
+            }
+            try #require(engine.mode == .aiStems)
+
+            engine.finishOutgoingDeckForTesting()
+            #expect(engine.hasUnfinishedMedia)
+            let instrumental = engine.stemInstrumental
+            instrumental.deliverCompletionForTesting(scheduledGeneration: instrumental.scheduleGenerationForTesting)
+            #expect(!engine.hasUnfinishedMedia)
+        }
+    }
+
     private func open(_ file: URL, in engine: AVEnginePlayback) async {
         await withCheckedContinuation { opened in
             engine.play(url: file, onReady: { opened.resume() })
@@ -110,20 +153,20 @@ extension SystemIntentPlaybackTests {
     /// song. `file` is a copy of its audio outside the cache, so Play loads it.
     private func withLastSong(_ body: (AudioPlayerManager, Song, URL) async throws -> Void) async throws {
         let player = AudioPlayerManager.shared
-        let previous = (player.autoplayEnabled, player.aiEnabled)
+        let previous = (player.autoplayEnabled, player.aiEnabled, player.repeatMode)
         let song = remoteSong()
         let source = try #require(song.audioURL)
         let file = FileManager.default.temporaryDirectory.appending(path: "\(song.id).wav")
         defer {
             reset(player)
-            (player.autoplayEnabled, player.aiEnabled) = previous
+            (player.autoplayEnabled, player.aiEnabled, player.repeatMode) = previous
             AudioCacheStore.removeSongCache(for: song.id)
             try? FileManager.default.removeItem(at: file)
         }
         try await prepare(player)
         try cacheSilence(for: song)
         try FileManager.default.moveItem(at: AudioCacheStore.mainAudioURL(for: song.id, sourceURL: source), to: file)
-        (player.autoplayEnabled, player.aiEnabled) = (true, false)
+        (player.autoplayEnabled, player.aiEnabled, player.repeatMode) = (true, false, .off)
         player.currentSong = song
         player.currentPlaybackURL = file
         try await body(player, song, file)

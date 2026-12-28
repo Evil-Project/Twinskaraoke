@@ -1643,6 +1643,7 @@ final class AudioPlayerManager {
             return
         }
         guard let remoteURL = song.audioURL else {
+            setPlaybackState(playing: false, buffering: false, reloadArtwork: true, reason: "play.noSource")
             #if canImport(UIKit)
                 endTrackTransitionBackgroundTask()
             #endif
