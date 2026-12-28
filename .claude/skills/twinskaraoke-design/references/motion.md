@@ -123,6 +123,9 @@ private var shouldAnimate: Bool {
   `PulsingMusicEmptyStateMark` (`RemoteArtworkImage.swift`), `RadioLiveDot`
   (`RadioPlayerLayout.swift`). `MarqueeText` uses the same `TimelineView`
   shape with a pure `phase(elapsed:…)` function.
+- Nothing may redraw for as long as a song is paused. The mini player's titles
+  pass `repeats: snapshot.isPlaying` to `MarqueeText`: while nothing plays, a
+  title scrolls once, so it can be read, and rests without a display link.
 
 **Leave the remaining `repeatForever` sites alone.**
 `AuroraBackgroundViews` and `QRApproveView`'s pulses animate plain animatable

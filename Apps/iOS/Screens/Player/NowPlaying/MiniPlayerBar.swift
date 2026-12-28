@@ -158,6 +158,8 @@ struct MiniPlayerBar: View {
     /// room there, and truncating to "Bohemian Rha…" tells you less than a line
     /// that eventually shows all of it. Paused while the full-screen player is
     /// up — the bar is behind it, and nothing should be scrolling out of sight.
+    /// While nothing plays, they scroll once and rest. A failure keeps
+    /// scrolling: it is the reason nothing plays.
     private var titles: some View {
         VStack(alignment: .leading, spacing: 0) {
             MarqueeText(
@@ -165,7 +167,8 @@ struct MiniPlayerBar: View {
                 font: titleFont,
                 color: .primary,
                 gap: Self.marqueeGap,
-                isPaused: presentation.isExpanded
+                isPaused: presentation.isExpanded,
+                repeats: snapshot.isPlaying
             )
             if let failure = snapshot.failureMessage {
                 MarqueeText(
@@ -181,7 +184,8 @@ struct MiniPlayerBar: View {
                     font: subtitleFont,
                     color: .secondary,
                     gap: Self.marqueeGap,
-                    isPaused: presentation.isExpanded
+                    isPaused: presentation.isExpanded,
+                    repeats: snapshot.isPlaying
                 )
             }
         }
