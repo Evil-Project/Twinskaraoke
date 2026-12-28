@@ -790,6 +790,13 @@ final class AVEnginePlayback {
         return mainPlayer.hasScheduledMedia
     }
 
+    /// Whether the main song is being opened or hasn't played to its end yet.
+    /// With AI stems the instrumental ends it (`wireDeckCompletion`).
+    var hasUnfinishedMedia: Bool {
+        let endingDeck = mode == .aiStems ? stemInstrumental : mainPlayer
+        return singleLoadTask != nil || stemsLoadTask != nil || endingDeck.hasScheduledMedia
+    }
+
     func pause() {
         _paused = true
         suppressionToken &+= 1

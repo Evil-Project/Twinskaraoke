@@ -58,6 +58,14 @@ extension AudioPlayerManager {
         }
     }
 
+    /// False once the current song has played to its end. `isPlaying` doesn't
+    /// tell: it stays true while Autoplay looks for the next song.
+    var hasUnfinishedSong: Bool {
+        if isRemotePlaybackCaching { return true }
+        if streamPlayer != nil || airPlaySamples != nil { return streamPlaybackRequested }
+        return loadedEngine?.hasUnfinishedMedia == true
+    }
+
     func observeManagedPlayer(
         _ player: AVPlayer,
         item: AVPlayerItem,

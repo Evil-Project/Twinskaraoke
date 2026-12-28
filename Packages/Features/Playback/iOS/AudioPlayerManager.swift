@@ -1643,6 +1643,7 @@ final class AudioPlayerManager {
             return
         }
         guard let remoteURL = song.audioURL else {
+            setPlaybackState(playing: false, buffering: false, reloadArtwork: true, reason: "play.noSource")
             #if canImport(UIKit)
                 endTrackTransitionBackgroundTask()
             #endif
@@ -2259,9 +2260,6 @@ final class AudioPlayerManager {
             // Not only the engine: Next can come while the song still loads or
             // while it plays over AirPlay.
             pauseCurrentPlayback(source: "endOfQueue")
-            // Turning Autoplay off while it looks for songs marks the song as
-            // paused, so the pause above leaves the engine playing.
-            loadedEngine?.pause()
             #if canImport(UIKit)
                 endTrackTransitionBackgroundTask()
             #endif
@@ -3633,7 +3631,10 @@ final class AudioPlayerManager {
         autoplayRequestToken = nil
         autoplayTask?.cancel()
         autoplayTask = nil
-        setPlaybackState(playing: false, buffering: false, reason: "autoplay.cancelled")
+        // Next also looks for songs while the last one still plays or loads.
+        if !hasUnfinishedSong {
+            setPlaybackState(playing: false, buffering: false, reason: "autoplay.ended")
+        }
         #if canImport(UIKit)
             endTrackTransitionBackgroundTask()
         #endif
@@ -3661,15 +3662,9 @@ final class AudioPlayerManager {
             }
             guard !Task.isCancelled, let self, autoplayEnabled, !isRadioMode,
                   autoplayRequestToken == requestToken, currentSong?.id == fenceSongID else { return }
+            guard let next = songs.first else { return cancelAutoplayRequest() }
             autoplayRequestToken = nil
             autoplayTask = nil
-            guard let next = songs.first else {
-                setPlaybackState(playing: false, buffering: false, reason: "autoplay.noSongs")
-                #if canImport(UIKit)
-                    endTrackTransitionBackgroundTask()
-                #endif
-                return
-            }
             playAutoplay(song: next, context: songs)
         }
     }
