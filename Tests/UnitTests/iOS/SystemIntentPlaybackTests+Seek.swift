@@ -100,7 +100,7 @@ extension SystemIntentPlaybackTests {
 
     /// Leaves the player empty, saving its session, and with the audio session
     /// active so that Play starts loading at once instead of waiting for it.
-    private func prepare(_ player: AudioPlayerManager) async throws {
+    func prepare(_ player: AudioPlayerManager) async throws {
         reset(player)
         try await waitUntil { player.audioSessionController.performWhenReady({}, replacingPending: true) }
 
@@ -128,7 +128,7 @@ extension SystemIntentPlaybackTests {
         player.currentPlaybackURL = nil
     }
 
-    private func waitUntil(_ condition: () -> Bool) async throws {
+    func waitUntil(_ condition: () -> Bool) async throws {
         let deadline = ContinuousClock.now + .seconds(8)
         while !condition(), ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(15))
@@ -136,7 +136,7 @@ extension SystemIntentPlaybackTests {
         try #require(condition())
     }
 
-    private func remoteSong() -> Song {
+    func remoteSong() -> Song {
         let id = "seek-test-\(UUID().uuidString)"
         return Song(
             id: id, title: "Seek Test", duration: 60, absolutePath: "https://example.invalid/\(id).wav",
@@ -145,7 +145,7 @@ extension SystemIntentPlaybackTests {
         )
     }
 
-    private func cacheSilence(for song: Song) throws {
+    func cacheSilence(for song: Song) throws {
         let source = try #require(song.audioURL)
         _ = AudioCacheStore.ensureSongDirectory(for: song.id)
         let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 8000, channels: 1))
