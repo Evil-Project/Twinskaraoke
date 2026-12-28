@@ -117,7 +117,7 @@ extension SystemIntentPlaybackTests {
         reset(player)
     }
 
-    private func reset(_ player: AudioPlayerManager) {
+    func reset(_ player: AudioPlayerManager) {
         player.pauseIfPlaying()
         player.stopStreamPlayer()
         player.loadedEngine?.stop()
