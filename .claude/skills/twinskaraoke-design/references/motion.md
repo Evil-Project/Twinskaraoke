@@ -121,8 +121,13 @@ private var shouldAnimate: Bool {
   `NowPlayingPresentation.shared.isExpanded`.
 - Adopters: `EqualizerBars`, `PlayerAmbientBackground`,
   `PulsingMusicEmptyStateMark` (`RemoteArtworkImage.swift`), `RadioLiveDot`
-  (`RadioPlayerLayout.swift`). `MarqueeText` uses the same `TimelineView`
-  shape with a pure `phase(elapsed:…)` function.
+  (`RadioPlayerLayout.swift`), `MarqueeText` (which turns the elapsed time into
+  an offset with a pure `phase(elapsed:…)` function).
+- The mini player's title and artist don't redraw for as long as a song is
+  paused. They pass `repeats: snapshot.isPlaying` to `MarqueeText`: while
+  nothing plays, the text scrolls once, so it can be read, and rests without a
+  display link. The message of a failed load is the exception: it keeps
+  scrolling, because it is the reason nothing plays.
 
 **Leave the remaining `repeatForever` sites alone.**
 `AuroraBackgroundViews` and `QRApproveView`'s pulses animate plain animatable
