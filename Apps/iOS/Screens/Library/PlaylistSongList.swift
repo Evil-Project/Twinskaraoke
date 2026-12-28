@@ -33,7 +33,19 @@ struct PlaylistSongList: View, Equatable {
     }
 
     private static func sameContent(_ lhs: [Song], _ rhs: [Song]) -> Bool {
-        lhs.count == rhs.count && zip(lhs, rhs).allSatisfy { RowContent($0) == RowContent($1) }
+        lhs.count == rhs.count
+            && (sharesStorage(lhs, rhs) || zip(lhs, rhs).allSatisfy { RowContent($0) == RowContent($1) })
+    }
+
+    /// Two copies of one array, which can't differ. This runs for every row
+    /// that scrolls in, not only on a pass of the screen: the rows' Play
+    /// closures capture the list, and SwiftUI compares a new closure with the
+    /// one it replaces. Going through a long playlist each time cost a good
+    /// part of a frame.
+    private static func sharesStorage(_ lhs: [Song], _ rhs: [Song]) -> Bool {
+        lhs.withUnsafeBufferPointer { lhs in
+            rhs.withUnsafeBufferPointer { lhs.baseAddress == $0.baseAddress }
+        }
     }
 
     private struct RowContent: Equatable {

@@ -83,6 +83,31 @@ struct PlaylistSongListIdentityTests {
         #expect(found != grown)
     }
 
+    /// The Play closures of the rows capture the list, so SwiftUI compares two
+    /// lists for every row that scrolls in. While the songs stay the same, that
+    /// must not go through all of them. Measured against a comparison that has
+    /// to, because a fixed limit would depend on the machine.
+    @Test func comparingAnUnchangedListDoesNotGoThroughItsSongs() {
+        let playlist = Playlist(id: "mine", name: "Mine", songCount: 50000, mosaicMedia: nil, songListDTOs: nil)
+        func makeSongs() -> [Song] { (0 ..< 50000).map { Self.song("\($0)", artists: ["Neuro"]) } }
+        let songs = makeSongs()
+        let shown = PlaylistSongList(playlist: playlist, songs: [songs[1]], wholePlaylist: songs)
+        let scrolled = PlaylistSongList(playlist: playlist, songs: [songs[1]], wholePlaylist: songs)
+        let reloaded = PlaylistSongList(playlist: playlist, songs: [songs[1]], wholePlaylist: makeSongs())
+
+        let clock = ContinuousClock()
+        var isEqual = false
+        let goingThroughAll = clock.measure { isEqual = shown == reloaded }
+        #expect(isEqual)
+
+        var allEqual = true
+        let tenRows = clock.measure {
+            for _ in 0 ..< 10 where shown != scrolled { allEqual = false }
+        }
+        #expect(allEqual)
+        #expect(tenRows < goingThroughAll)
+    }
+
     private static func song(
         _ id: String,
         title: String? = nil,
