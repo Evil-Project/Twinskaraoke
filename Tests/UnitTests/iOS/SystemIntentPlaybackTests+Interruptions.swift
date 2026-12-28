@@ -129,11 +129,17 @@ extension SystemIntentPlaybackTests {
         }
     }
 
-    /// Resuming waits for the audio session first, so give it the time to.
+    /// Resuming waits for the audio session, which the interruption has
+    /// deactivated. So this activates it, which also starts what waits for it.
     private func expectStaysPaused(
         _ player: AudioPlayerManager, sourceLocation: SourceLocation = #_sourceLocation
     ) async throws {
-        try await Task.sleep(for: .milliseconds(200))
+        expectPaused(player, sourceLocation: sourceLocation)
+        player.audioSessionController.prepareForPlayback()
+        try await waitForPlayback {
+            player.audioSessionController.performWhenReady({}, replacingPending: false)
+        }
+        await deliverMainQueue()
         expectPaused(player, sourceLocation: sourceLocation)
     }
 }

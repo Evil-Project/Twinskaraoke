@@ -28,14 +28,20 @@ extension SystemIntentPlaybackTests {
 
     @Test("Other output changes don't interrupt playback", arguments: [
         AVAudioSession.RouteChangeReason.newDeviceAvailable, .categoryChange, .override, .routeConfigurationChange,
-    ])
-    func outputChanges(reason: AVAudioSession.RouteChangeReason) async throws {
+    ], Source.allCases)
+    func outputChanges(reason: AVAudioSession.RouteChangeReason, source: Source) async throws {
         try await withPlayer { player, server in
-            start(.song, on: player, from: server)
+            start(source, on: player, from: server)
             player.seek(to: 0.5)
+            let (playing, position, connection) = (player.currentSong, player.playbackTime, player.radioPlayer)
+            #expect(position == (source == .song ? 30 : 0))
+
             await changeRoute(reason)
+
             expectLoading(player)
-            #expect(player.playbackTime == 30)
+            #expect(player.currentSong == playing)
+            #expect(player.playbackTime == position)
+            #expect(player.radioPlayer === connection)
         }
     }
 
@@ -53,6 +59,7 @@ extension SystemIntentPlaybackTests {
             expectPaused(player)
             #expect(player.loadedEngine == nil)
             #expect(player.radioPlayer == nil)
+            #expect(!player.isRemotePlaybackCaching)
             #expect(player.currentSong == playing)
             #expect(player.queue == queue)
 
@@ -61,6 +68,25 @@ extension SystemIntentPlaybackTests {
             expectLoading(player)
             #expect(player.isRadioMode == (source == .radio))
             #expect(player.playbackTime == position)
+        }
+    }
+
+    @Test("A media server restart also stops a song on AirPlay and keeps its position")
+    func mediaServicesResetOnAirPlay() async throws {
+        try await withPlayer { player, _ in
+            let song = try cachedSong(index: 0)
+            defer { AudioCacheStore.removeSongCache(for: song.id) }
+            let file = try #require(AudioCacheStore.playableMainURL(for: song.id))
+            (player.currentSong, player.currentPlaybackURL) = (song, file)
+            player.startAirPlaySamples(file, position: 5)
+            expectLoading(player)
+
+            await restartMediaServer()
+
+            expectPaused(player)
+            #expect(player.airPlaySamples == nil)
+            #expect(player.currentSong == song)
+            #expect(player.playbackTime == 5)
         }
     }
 

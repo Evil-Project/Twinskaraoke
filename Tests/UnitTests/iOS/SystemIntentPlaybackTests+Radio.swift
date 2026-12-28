@@ -1,6 +1,7 @@
 import Foundation
 import MediaPlayer
 import Testing
+import UIKit
 @testable import Twinskaraoke
 
 /// What the player does today when it changes between songs and the radio.
@@ -115,19 +116,21 @@ extension SystemIntentPlaybackTests {
         try await withPlayer { player, server in
             let song = server.songs(1)[0]
             player.playInOrder(song: song, context: [song])
-            var saved: String?
-            for _ in 0 ..< 200 where saved != song.id {
-                try await Task.sleep(for: .milliseconds(10))
-                saved = await PlaybackSessionStore.load()?.song.id
-            }
-            try #require(saved == song.id)
+            try #require(await songSavedOnLeaving() == song.id)
 
             tuneIn(player, to: server)
+            #expect(await songSavedOnLeaving() == song.id)
             player.togglePlayPause()
-            try await Task.sleep(for: .milliseconds(200))
-
-            #expect(await PlaybackSessionStore.load()?.song.id == song.id)
+            #expect(await songSavedOnLeaving() == song.id)
         }
+    }
+
+    /// The player saves at once when the app leaves the foreground, and
+    /// `load()` waits for that save.
+    private func songSavedOnLeaving() async -> String? {
+        NotificationCenter.default.post(name: UIApplication.willResignActiveNotification, object: nil)
+        await deliverMainQueue()
+        return await PlaybackSessionStore.load()?.song.id
     }
 
     var station: Song {
