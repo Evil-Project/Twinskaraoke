@@ -1018,7 +1018,7 @@ final class AudioPlayerManager {
 
     func activePlaybackTime(for song: Song? = nil) -> TimeInterval {
         if (airPlayHandoffs.isPending || (!isPlaying && !isBuffering)), lastKnownPlaybackTime.isFinite, lastKnownPlaybackTime >= 0 {
-            return lastKnownPlaybackTime
+            return preferredStreamResumeTime(for: song) ?? lastKnownPlaybackTime // where Play will start
         }
         if let airPlaySamples { return airPlaySamples.position }
         if isStreamMode {
