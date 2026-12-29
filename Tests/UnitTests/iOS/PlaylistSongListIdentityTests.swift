@@ -83,6 +83,26 @@ struct PlaylistSongListIdentityTests {
         #expect(found != grown)
     }
 
+    /// The Play closures of the rows capture the list, so SwiftUI compares two
+    /// lists for every row that scrolls in. While the songs stay the same, that
+    /// must not go through all of them.
+    @Test func anUnchangedListIsNotReadSongBySong() {
+        func makeSongs() -> [Song] { ["one", "two", "three"].map { Self.song($0) } }
+        let songs = makeSongs()
+        let sameSongs = songs
+        var compared = 0
+        func isSame(_ lhs: Song, _ rhs: Song) -> Bool {
+            compared += 1
+            return lhs == rhs
+        }
+
+        #expect(PlaylistSongList.sameContent(songs, sameSongs, isSame: isSame))
+        #expect(compared == 0)
+
+        #expect(PlaylistSongList.sameContent(songs, makeSongs(), isSame: isSame))
+        #expect(compared == 3)
+    }
+
     private static func song(
         _ id: String,
         title: String? = nil,
