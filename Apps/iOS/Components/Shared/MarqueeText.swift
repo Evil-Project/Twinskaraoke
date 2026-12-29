@@ -34,7 +34,15 @@ struct MarqueeText: View {
     /// display link alive to scroll text nobody can see.
     var isPaused: Bool = false
 
+    /// Whether one pass follows the other without end. A host turns this off
+    /// while nothing plays: the text then finishes its pass, or makes one when
+    /// it is new, so all of it can still be read, and rests at its start.
+    /// Resting needs no display link, which otherwise redraws the text 60 times
+    /// a second for as long as a paused song sits in the mini player.
+    var repeats: Bool = true
+
     @Environment(\.appReduceEffects) private var reduceEffects
+    @Environment(\.scenePhase) private var scenePhase
     @State private var textSize: CGSize = .zero
     @State private var containerWidth: CGFloat = 0
 
@@ -49,16 +57,21 @@ struct MarqueeText: View {
     /// stayed dead until the track changed.
     @State private var isVisible = false
 
-    /// When the current cycle began. Reset rather than accumulated, so the
-    /// dwell always lands at the start of a pass.
-    @State private var startDate = Date()
+    /// Time spent scrolling since the current cycle began. Replaced rather than
+    /// carried on, so the dwell always lands at the start of a pass. It stands
+    /// still while the app is in the background, so a pass goes on from there
+    /// instead of counting as finished.
+    @State private var clock = ActiveAnimationClock()
+
+    /// Set when a pass ends and no other one follows; see `repeats`.
+    @State private var isResting = false
 
     private var needsScroll: Bool {
         !reduceEffects && containerWidth > 0 && textSize.width > containerWidth + 0.5
     }
 
     private var isScrolling: Bool {
-        needsScroll && isVisible && !isPaused
+        needsScroll && isVisible && !isPaused && !isResting && scenePhase == .active
     }
 
     /// One text plus one gap: the point at which the trailing copy sits exactly
@@ -92,7 +105,13 @@ struct MarqueeText: View {
                                 copy
                                 copy
                             }
-                            .offset(x: -phase(at: context.date))
+                            .offset(x: isResting ? 0 : -phase(at: context.date))
+                            // The timeline itself says when a pass is over, so
+                            // there is no second clock to keep in step. A lower
+                            // number is a restart, not the end of a pass.
+                            .onChange(of: passes(at: context.date)) { old, new in
+                                if new > old, !repeats { isResting = true }
+                            }
                         }
                     } else {
                         copy
@@ -166,6 +185,14 @@ struct MarqueeText: View {
             .onChange(of: isPaused) { _, paused in
                 if !paused { restartCycle() }
             }
+            // Only a resting title starts over. One that is still scrolling
+            // carries on from where it is.
+            .onChange(of: repeats) {
+                if repeats, isResting { restartCycle() }
+            }
+            .onChange(of: isScrolling, initial: true) { _, running in
+                clock.setRunning(running, at: .now)
+            }
             .onAppear {
                 isVisible = true
                 restartCycle()
@@ -194,15 +221,36 @@ struct MarqueeText: View {
 
     private func phase(at date: Date) -> CGFloat {
         Self.phase(
-            elapsed: date.timeIntervalSince(startDate),
+            elapsed: clock.elapsed(at: date),
             travel: travel,
             scrollDuration: scrollDuration,
             startDelay: startDelay
         )
     }
 
+    private func passes(at date: Date) -> Int {
+        Self.passes(
+            elapsed: clock.elapsed(at: date),
+            scrollDuration: scrollDuration,
+            startDelay: startDelay
+        )
+    }
+
     private func restartCycle() {
-        startDate = Date()
+        isResting = false
+        clock = ActiveAnimationClock()
+        clock.setRunning(isScrolling, at: .now)
+    }
+
+    /// How many passes are over `elapsed` seconds into a run. The number goes
+    /// up at the moment `phase` wraps back to zero.
+    nonisolated static func passes(
+        elapsed: TimeInterval,
+        scrollDuration: TimeInterval,
+        startDelay: TimeInterval
+    ) -> Int {
+        guard scrollDuration > 0 else { return 0 }
+        return Int(max(0, elapsed) / (max(0, startDelay) + scrollDuration))
     }
 
     /// How far the text has scrolled `elapsed` seconds into a run.
@@ -221,8 +269,8 @@ struct MarqueeText: View {
         guard travel > 0, scrollDuration > 0 else { return 0 }
         let dwell = max(0, startDelay)
         let cycle = dwell + scrollDuration
-        // Clamped rather than mirrored: `startDate` is only ever set to now, so
-        // a negative elapsed means the clock moved under us, and starting the
+        // Clamped rather than mirrored: a cycle only ever starts now, so a
+        // negative elapsed means the clock moved under us, and starting the
         // cycle over is the sane reading of that.
         let position = max(0, elapsed).truncatingRemainder(dividingBy: cycle)
         guard position > dwell else { return 0 }

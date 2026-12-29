@@ -67,6 +67,20 @@ struct MarqueeTextPhaseTests {
         }
     }
 
+    @Test("A pass is over at the moment the title is back at its start")
+    func countsPasses() {
+        func passes(_ elapsed: TimeInterval) -> Int {
+            MarqueeText.passes(elapsed: elapsed, scrollDuration: scrollDuration, startDelay: startDelay)
+        }
+        let cycle = startDelay + scrollDuration
+        #expect(passes(0) == 0)
+        #expect(passes(cycle - 0.001) == 0)
+        #expect(passes(cycle) == 1)
+        #expect(passes(cycle * 3.5) == 3)
+        #expect(passes(-5) == 0)
+        #expect(MarqueeText.passes(elapsed: 99, scrollDuration: 0, startDelay: 0) == 0)
+    }
+
     // MARK: - The regression
 
     /// The property the old implementation did not have. Nothing carries over
@@ -110,7 +124,7 @@ struct MarqueeTextPhaseTests {
         #expect(immediate.isApproximatelyEqual(to: travel / 4))
     }
 
-    /// `startDate` is only ever set to the present, so a negative elapsed means
+    /// A cycle only ever starts in the present, so a negative elapsed means
     /// the clock moved underneath us. Restarting the cycle beats a negative
     /// offset, which would push the text off to the right.
     @Test("A clock that moves backwards restarts the cycle")
