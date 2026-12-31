@@ -22,7 +22,8 @@ final class RecapMusicPlayer {
     @ObservationIgnored private var statusObservation: NSKeyValueObservation?
     @ObservationIgnored private var appAudioObserver: NSObjectProtocol?
     @ObservationIgnored private var hasStarted = false
-    @ObservationIgnored private var isRunning = false
+    /// Wants to play, also while muted. Readable for tests.
+    @ObservationIgnored private(set) var isRunning = false
     /// Stopped only because the app left the foreground. Readable for tests.
     @ObservationIgnored private(set) var isSuspended = false
     @ObservationIgnored private var failures = 0

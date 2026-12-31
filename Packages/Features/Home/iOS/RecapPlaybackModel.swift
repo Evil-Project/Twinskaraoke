@@ -19,9 +19,15 @@ final class RecapPlaybackModel {
     @ObservationIgnored private var clock = ActiveAnimationClock()
     /// The app is in front and the story may move by itself.
     @ObservationIgnored private var isActive = true
+    @ObservationIgnored private let sleep: @MainActor (TimeInterval) async throws -> Void
 
-    init(story: RecapStory) {
+    /// `sleep` waits out a slide; tests replace it.
+    init(
+        story: RecapStory,
+        sleep: @escaping @MainActor (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
+    ) {
         self.story = story
+        self.sleep = sleep
         slides = story.slides
     }
 
@@ -75,7 +81,7 @@ final class RecapPlaybackModel {
         guard hasStarted, !isLast, !isPaused else { return }
         let waitingVisit = visit
         let remaining = Self.duration(of: slide) - clock.elapsed(at: .now)
-        do { try await Task.sleep(for: .seconds(max(0, remaining))) } catch { return }
+        do { try await sleep(max(0, remaining)) } catch { return }
         // A tap can open the next slide or pause after the sleep ended but
         // before this runs; going on would skip a slide or undo the pause.
         guard !Task.isCancelled, !isPaused, visit == waitingVisit else { return }
