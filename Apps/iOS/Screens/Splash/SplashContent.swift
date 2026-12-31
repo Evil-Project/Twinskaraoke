@@ -54,6 +54,9 @@ nonisolated struct SplashContent: Codable, Equatable {
     var targetBuild: String?
     var nextLabel = "Next"
     var finalLabel = "Done"
+    /// An update that is a greeting, not a changelog: it has no release notes.
+    /// Nil everywhere else, so an update can't lose its notes by accident.
+    var cardOnly: Bool?
     var slides: [SplashSlide]
 
     static let maxFileBytes = 12 * 1024 * 1024
@@ -90,6 +93,9 @@ nonisolated struct SplashContent: Codable, Equatable {
             if let targetBuild { try require(Self.validVersion(targetBuild), "Target build must be numeric components separated by dots, or omitted.") }
         } else {
             try require(enabled && targetVersion == nil && targetBuild == nil, "Install content must be enabled and have no release targets.")
+        }
+        if cardOnly == true {
+            try require(kind == .update && slides.allSatisfy { $0.releaseNotes == nil }, "Only an update without release notes can be card only.")
         }
         for (index, slide) in slides.enumerated() {
             let prefix = "Slide \(index + 1): "
@@ -131,7 +137,7 @@ nonisolated struct SplashContent: Codable, Equatable {
         try validate()
         guard kind == .update else { return }
         try slides.first?.releaseNotes?.validateForPresentation()
-        guard slides.first?.releaseNotes?.isReady == true else {
+        guard cardOnly == true || slides.first?.releaseNotes?.isReady == true else {
             throw SplashError(message: String(localized: "Add release notes with a headline for each entry and a version for watchOS notes."))
         }
         if forRelease, enabled, slides.contains(where: { $0.website != nil }) {

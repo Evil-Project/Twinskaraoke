@@ -68,7 +68,7 @@ struct SplashJSONDocument: FileDocument {
         reserveReleaseNotes()
     }
     func reserveReleaseNotes() {
-        guard draft.kind == .update, draft.slides.first?.releaseNotes == nil, draft.slides.count < 30 else { return }
+        guard draft.kind == .update, draft.cardOnly != true, draft.slides.first?.releaseNotes == nil, draft.slides.count < 30 else { return }
         draft.slides.insert(.releaseNotesPage(), at: 0)
     }
     func move(_ offsets: IndexSet, to destination: Int) {
@@ -103,7 +103,13 @@ struct SplashJSONDocument: FileDocument {
         draft.slides.insert(copy, at: index + 1)
     }
     /// Assigns a fresh update identity so a future release can be announced once.
-    func newAnnouncement() { guard draft.kind == .update else { return }; draft.id = UUID().uuidString }
+    func newAnnouncement() {
+        guard draft.kind == .update else { return }
+        draft.id = UUID().uuidString
+        // A greeting stands alone once; the next release has notes again.
+        draft.cardOnly = nil
+        reserveReleaseNotes()
+    }
 }
 
 struct SplashStudioView: View {

@@ -31,6 +31,55 @@ import WebKit
         #expect(!reopened.isBlocking)
     }
 
+    /// A greeting without release notes, as for New Year.
+    private func cardOnlyAnnouncement() -> SplashContent {
+        var content = announcement()
+        content.slides = [content.slides[1]]
+        content.cardOnly = true
+        return content
+    }
+
+    @Test func cardOnlyUpdateShowsWithoutReleaseNotesOnce() throws {
+        let update = cardOnlyAnnouncement()
+        try update.validateForPresentation(forRelease: true)
+        #expect(try SplashContent.decode(update.encoded(), expectedKind: .update) == update)
+        let store = MemorySplashStore()
+        store.value.installCompleted = true
+        let splash = coordinator(store, update: update)
+        splash.foreground()
+        #expect(splash.isBlocking && splash.active?.slides == update.slides)
+        splash.complete(expectedFingerprint: update.fingerprint, expectedIndex: 0)
+        #expect(!splash.isBlocking)
+        let reopened = coordinator(store, update: update)
+        reopened.foreground()
+        #expect(!reopened.isBlocking)
+    }
+
+    @Test func leavingOutReleaseNotesHasToBeSaid() throws {
+        var update = cardOnlyAnnouncement()
+        update.cardOnly = nil
+        #expect(throws: SplashError.self) { try update.validateForPresentation() }
+        // Neither a changelog nor the welcome walkthrough can claim to be one.
+        var withNotes = announcement()
+        withNotes.cardOnly = true
+        #expect(throws: SplashError.self) { try withNotes.validate() }
+        var install = SplashContent.placeholder(.install)
+        install.cardOnly = true
+        #expect(throws: SplashError.self) { try install.validate() }
+    }
+
+    @Test func studioKeepsACardOnlyUpdateUntilTheNextAnnouncement() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let studio = SplashStudioModel(kind: .update, directory: directory)
+        let update = cardOnlyAnnouncement()
+        try studio.importData(update.encoded())
+        #expect(studio.draft == update)
+        studio.newAnnouncement()
+        #expect(studio.draft.cardOnly == nil)
+        #expect(studio.draft.slides.first?.releaseNotes != nil && studio.draft.slides.last == update.slides[0])
+    }
+
     @Test func studioReservesFirstPageAndPreservesLegacySlides() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
