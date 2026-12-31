@@ -3,9 +3,11 @@ import SwiftUI
 struct HomeView: View {
     @Environment(HomeViewModel.self) var viewModel
     private let recentlyPlayed = RecentlyPlayedStore.shared
+    private let recapStore = RecapStore.shared
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.appReduceMotion) private var reduceMotion
     @State private var artworkPrefetchTracker = ArtworkPrefetchTracker()
+    @State private var isWatchingRecap = false
 
     private var loadingAnimation: Animation? {
         reduceMotion ? nil : AppMotion.standard
@@ -46,12 +48,18 @@ struct HomeView: View {
                                 if viewModel.isShowingSavedContent {
                                     HomeSavedContentNotice()
                                 }
+                                if recapStore.showsHomeCard, let recap = recapStore.recap {
+                                    RecapHomeCard(year: recap.year, watch: watchRecap, dismiss: dismissRecap)
+                                        .padding(.bottom, AM.Spacing.m)
+                                        .transition(.opacity)
+                                }
                                 homeOverview(availableWidth: proxy.size.width)
                             }
                             .transition(.opacity)
                         }
                     }
                     .animation(loadingAnimation, value: viewModel.isLoading)
+                    .animation(loadingAnimation, value: recapStore.showsHomeCard)
                     .padding(.top, AM.Spacing.l)
                     .padding(.bottom, AM.Spacing.l)
                 }
@@ -66,8 +74,12 @@ struct HomeView: View {
                     AccountToolbarButton()
                 }
             }
-            .refreshableWithTick { await viewModel.refreshHomeData() }
+            .refreshableWithTick {
+                await viewModel.refreshHomeData()
+                await recapStore.loadIfNeeded()
+            }
             .task { viewModel.fetchHomeData() }
+            .recapPlayer(isPresented: $isWatchingRecap)
             .onChange(of: artworkPrefetchSignature) { _, _ in
                 prefetchVisibleArtworkIfNeeded()
             }
@@ -80,6 +92,16 @@ struct HomeView: View {
                 ArtworkPrefetcher.shared.cancel(reason: "home playlists")
             }
         }
+    }
+
+    private func watchRecap() {
+        AppHaptic.commit.play()
+        isWatchingRecap = true
+    }
+
+    private func dismissRecap() {
+        AppHaptic.dismiss.play()
+        recapStore.dismissHomeCard()
     }
 
     @ViewBuilder

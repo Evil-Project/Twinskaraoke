@@ -1,0 +1,49 @@
+import AVFoundation
+import SwiftUI
+
+/// The intro animation. It has no sound of its own.
+struct RecapIntroVideo: View {
+    /// Starts over whenever this changes.
+    let visit: Int
+    let isPlaying: Bool
+    @State private var player = Self.makePlayer()
+
+    var body: some View {
+        RecapVideoLayer(player: player)
+            .background(RecapPalette.introPaper)
+            .accessibilityElement()
+            .accessibilityLabel("Neuro and Evil Karaoke Recap intro animation")
+            .accessibilityAddTraits(.isImage)
+            .onChange(of: visit) { player.seek(to: .zero) }
+            .onChange(of: isPlaying, initial: true) { _, playing in
+                if playing { player.play() } else { player.pause() }
+            }
+            .onDisappear { player.pause() }
+    }
+
+    private static func makePlayer() -> AVPlayer {
+        let player = Bundle.main.url(forResource: "recap-intro", withExtension: "mp4").map(AVPlayer.init(url:)) ?? AVPlayer()
+        player.isMuted = true
+        player.allowsExternalPlayback = false
+        return player
+    }
+}
+
+/// `VideoPlayer` always adds its own controls, so the layer is bridged.
+private struct RecapVideoLayer: UIViewRepresentable {
+    let player: AVPlayer
+
+    func makeUIView(context: Context) -> LayerView {
+        let view = LayerView()
+        view.playerLayer?.player = player
+        view.playerLayer?.videoGravity = .resizeAspectFill
+        return view
+    }
+
+    func updateUIView(_ view: LayerView, context: Context) {}
+
+    final class LayerView: UIView {
+        override static var layerClass: AnyClass { AVPlayerLayer.self }
+        var playerLayer: AVPlayerLayer? { layer as? AVPlayerLayer }
+    }
+}

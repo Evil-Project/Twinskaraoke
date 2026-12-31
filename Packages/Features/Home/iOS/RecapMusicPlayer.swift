@@ -1,0 +1,134 @@
+import AVFoundation
+import Foundation
+import Observation
+
+/// Plays the recap's top covers in order, each in full, then starts over.
+///
+/// It runs apart from the app's music player, like the Bandle clip and the
+/// video player: it pauses the app's music before it plays, and pauses itself
+/// when that music starts again. Changing slides never touches it.
+@MainActor
+@Observable
+final class RecapMusicPlayer {
+    private(set) var isMuted = false
+    /// Which track is loaded; for tests.
+    private(set) var trackIndex = 0
+
+    @ObservationIgnored private let tracks: [URL]
+    @ObservationIgnored private let player = AVPlayer()
+    @ObservationIgnored private let notificationCenter: NotificationCenter
+    @ObservationIgnored private let pauseAppPlayback: @MainActor () -> Void
+    @ObservationIgnored private var itemObservers: [NSObjectProtocol] = []
+    @ObservationIgnored private var statusObservation: NSKeyValueObservation?
+    @ObservationIgnored private var appAudioObserver: NSObjectProtocol?
+    @ObservationIgnored private var isRunning = false
+    @ObservationIgnored private var failures = 0
+
+    init(
+        tracks: [URL],
+        notificationCenter: NotificationCenter = .default,
+        pauseAppPlayback: @escaping @MainActor () -> Void = { AudioPlayerManager.shared.pauseIfPlaying() }
+    ) {
+        self.tracks = tracks
+        self.notificationCenter = notificationCenter
+        self.pauseAppPlayback = pauseAppPlayback
+        player.volume = 0.5
+        appAudioObserver = notificationCenter.addObserver(
+            forName: MediaPlaybackCoordinator.audioWillPlay, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.stop() }
+        }
+    }
+
+    isolated deinit {
+        player.pause()
+        statusObservation?.invalidate()
+        itemObservers.forEach(notificationCenter.removeObserver)
+        if let appAudioObserver { notificationCenter.removeObserver(appAudioObserver) }
+    }
+
+    var hasTracks: Bool { !tracks.isEmpty }
+
+    /// Starts, or carries on after `stop()`.
+    func start() {
+        guard hasTracks else { return }
+        isRunning = true
+        if player.currentItem == nil { load(trackIndex) }
+        playIfAllowed()
+    }
+
+    /// Pauses where it is.
+    func stop() {
+        isRunning = false
+        player.pause()
+    }
+
+    func toggleMuted() {
+        isMuted.toggle()
+        if isMuted {
+            player.pause()
+        } else {
+            isRunning = true
+            playIfAllowed()
+        }
+    }
+
+    /// Moves on when a track ends. Internal for tests.
+    func trackEnded() {
+        failures = 0
+        advance()
+    }
+
+    /// Skips a track that can't play, unless none of them can.
+    func trackFailed() {
+        failures += 1
+        guard failures < tracks.count else {
+            stop()
+            return
+        }
+        advance()
+    }
+
+    private func advance() {
+        load((trackIndex + 1) % tracks.count)
+        playIfAllowed()
+    }
+
+    private func playIfAllowed() {
+        guard isRunning, !isMuted, hasTracks else { return }
+        pauseAppPlayback()
+        player.play()
+    }
+
+    private func load(_ index: Int) {
+        trackIndex = index
+        itemObservers.forEach(notificationCenter.removeObserver)
+        let item = AVPlayerItem(url: tracks[index])
+        itemObservers = [
+            notificationCenter.addObserver(
+                forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
+                    guard let self, self.player.currentItem === item else { return }
+                    self.trackEnded()
+                }
+            },
+            notificationCenter.addObserver(
+                forName: .AVPlayerItemFailedToPlayToEndTime, object: item, queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in self?.fail(item) }
+            },
+        ]
+        statusObservation = item.observe(\.status) { [weak self] item, _ in
+            guard item.status == .failed else { return }
+            Task { @MainActor in self?.fail(item) }
+        }
+        player.replaceCurrentItem(with: item)
+    }
+
+    private func fail(_ item: AVPlayerItem) {
+        guard player.currentItem === item else { return }
+        DebugLogger.log("Recap track failed: \(item.error.map(String.init(describing:)) ?? "unknown")", category: .playback)
+        trackFailed()
+    }
+}
