@@ -38,6 +38,17 @@
 /Tests/UnitTests/iOS/LibraryCategoriesStoreTests.swift          @MagnetTileMan
 /Tests/UITests/iOS/LibraryEditUITests.swift                     @MagnetTileMan
 
+# Karaoke Recap: the player, its entry points, data and on/off switch
+/Apps/iOS/Screens/Recap/                                        @MagnetTileMan
+/Apps/iOS/Resources/Recap/                                      @MagnetTileMan
+/Apps/iOS/Components/Home/RecapHomeCard.swift                   @MagnetTileMan
+/Apps/iOS/Components/Account/RecapAccount*.swift                @MagnetTileMan
+/Packages/Core/Configuration/Apple/FeatureSwitches.swift        @MagnetTileMan
+/Packages/Data/Apple/KaraokeAPIClient+Recap.swift               @MagnetTileMan
+/Packages/Domain/Models/Apple/KaraokeRecap.swift                @MagnetTileMan
+/Packages/Features/Home/iOS/Recap*.swift                        @MagnetTileMan
+/Tests/UnitTests/iOS/Recap*.swift                               @MagnetTileMan
+
 # AirPlay and crossfade
 /Packages/Features/Playback/iOS/AirPlay*.swift                  @Mag1cByt3s @MagnetTileMan
 /Packages/Features/Playback/iOS/AudioPlayerManager.swift        @Mag1cByt3s @MagnetTileMan
