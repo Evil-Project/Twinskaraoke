@@ -105,6 +105,10 @@ struct SplashJSONDocument: FileDocument {
     /// Assigns a fresh update identity so a future release can be announced once.
     func newAnnouncement() {
         guard draft.kind == .update else { return }
+        guard draft.cardOnly != true || draft.slides.count < 30 else {
+            message = String(localized: "Delete a slide first. A new announcement needs room for release notes.")
+            return
+        }
         draft.id = UUID().uuidString
         // A greeting stands alone once; the next release has notes again.
         draft.cardOnly = nil

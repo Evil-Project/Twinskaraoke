@@ -49,6 +49,7 @@ struct RecapStreakSlide: View {
 private struct RecapCalendar: View {
     let story: RecapStory
     @Environment(\.locale) private var locale
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var showsPattern
 
     var body: some View {
         let marks = story.dayMarks
@@ -67,6 +68,7 @@ private struct RecapCalendar: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Days you listened this year, colored by who you listened to the most, with your longest streak underlined")
+        .accessibilityValue(summary(of: marks))
         .accessibilityAddTraits(.isImage)
     }
 
@@ -77,21 +79,22 @@ private struct RecapCalendar: View {
             guard key <= story.recap.lastDay else { return }
             let mark = marks[key] ?? .none
             let box = CGRect(x: CGFloat(day - 1) * 11.2, y: 1, width: 9.2, height: 16)
-            context.fill(Path(box), with: .color(color(of: mark)))
+            mark.draw(in: box, showsPattern: showsPattern, context: context)
             if mark != .none, story.isInStreak(key) {
                 context.fill(Path(CGRect(x: box.minX, y: box.maxY, width: box.width, height: 3)), with: .color(RecapPalette.plum))
             }
         }
     }
 
-    private func color(of mark: RecapStory.DayMark) -> Color {
-        switch mark {
-        case .none: RecapPalette.emptyDay
-        case .active: RecapPalette.rose
-        case .neuro: RecapPalette.neuro
-        case .evil: RecapPalette.evil
-        case .both: RecapPalette.both
+    /// "257 days, Neuro: 120 days, Evil: 90 days, …" for VoiceOver.
+    private func summary(of marks: [String: RecapStory.DayMark]) -> String {
+        var parts = [String(localized: "\(marks.count) days")]
+        if story.hasDaySingers {
+            parts += [("Neuro", RecapStory.DayMark.neuro), ("Evil", .evil), ("Neuro & Evil", .both)].map { name, mark in
+                String(localized: "\(name): \(marks.values.count { $0 == mark }) days", comment: "VoiceOver, Karaoke Recap: a singer's name and their days.")
+            }
         }
+        return parts.formatted(.list(type: .and, width: .narrow).locale(locale))
     }
 
     private func name(of month: Int) -> String {
@@ -102,23 +105,31 @@ private struct RecapCalendar: View {
 }
 
 private struct RecapCalendarKey: View {
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var showsPattern
+
     var body: some View {
         HStack(spacing: 0) {
-            entry("Neuro", RecapPalette.neuro)
+            entry("Neuro", .neuro)
             Spacer(minLength: 0)
-            entry("Evil", RecapPalette.evil)
+            entry("Evil", .evil)
             Spacer(minLength: 0)
-            entry("Neuro & Evil", RecapPalette.both)
+            entry("Neuro & Evil", .both)
             Spacer(minLength: 0)
-            entry(String(localized: "Streak"), RecapPalette.plum, height: 4)
+            HStack(spacing: 7) {
+                Rectangle().fill(RecapPalette.plum).frame(width: 14, height: 4)
+                RecapText(text: String(localized: "Streak"), size: 16).lineLimit(1)
+            }
         }
         .foregroundStyle(RecapPalette.plum)
         .accessibilityHidden(true)
     }
 
-    private func entry(_ name: String, _ color: Color, height: CGFloat = 14) -> some View {
+    private func entry(_ name: String, _ mark: RecapStory.DayMark) -> some View {
         HStack(spacing: 7) {
-            Rectangle().fill(color).frame(width: 14, height: height)
+            Canvas { context, size in
+                mark.draw(in: CGRect(origin: .zero, size: size), showsPattern: showsPattern, context: context)
+            }
+            .frame(width: 14, height: 14)
             RecapText(text: name, size: 16).lineLimit(1)
         }
     }

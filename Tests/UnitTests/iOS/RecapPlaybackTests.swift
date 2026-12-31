@@ -69,6 +69,45 @@ struct RecapPlaybackTests {
         #expect(player.isMuted && pauses == before)
     }
 
+    @Test("Coming back to the app doesn't take over from the listener's own music")
+    func takeover() async throws {
+        var pauses = 0
+        let center = NotificationCenter()
+        let track = try #require(URL(string: "file:///missing/a.mp3"))
+        let player = RecapMusicPlayer(tracks: [track, track], notificationCenter: center, pauseAppPlayback: { pauses += 1 })
+        player.resume()
+        #expect(pauses == 0, "Nothing to carry on with before Play")
+        player.start()
+        player.suspend()
+        player.resume()
+        #expect(pauses == 2)
+        player.suspend()
+        player.stop() // what the app's own music does when it starts
+        player.resume()
+        #expect(pauses == 2)
+    }
+
+    @Test("Muting before Play is only a choice; it never stops the app's music")
+    func muteBeforeStart() throws {
+        var pauses = 0
+        let track = try #require(URL(string: "file:///missing/a.mp3"))
+        let player = RecapMusicPlayer(tracks: [track], notificationCenter: NotificationCenter(), pauseAppPlayback: { pauses += 1 })
+        player.toggleMuted()
+        player.toggleMuted()
+        #expect(!player.isMuted && pauses == 0)
+        player.toggleMuted()
+        player.start()
+        #expect(player.isMuted && pauses == 0)
+        player.toggleMuted()
+        #expect(pauses == 1)
+    }
+
+    @Test("Buttons on the card stay 44 points on a small screen", arguments: [375.0, 393, 430, 1024])
+    func targets(width: Double) {
+        let size = CGSize(width: width, height: 852)
+        #expect(RecapCard.minimumTarget(in: size) * RecapCard.scale(in: size) >= 43.99)
+    }
+
     @Test("Without any track there is no music to turn on")
     func silence() {
         let player = RecapMusicPlayer(tracks: [], notificationCenter: NotificationCenter(), pauseAppPlayback: {})

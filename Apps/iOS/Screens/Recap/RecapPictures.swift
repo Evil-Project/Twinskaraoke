@@ -83,7 +83,7 @@ struct RecapLogo: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: width)
-                .accessibilityLabel(Text(verbatim: "Neuro & Evil Karaoke Recap"))
+                .accessibilityLabel("Neuro & Evil Karaoke Recap")
         }
     }
 }

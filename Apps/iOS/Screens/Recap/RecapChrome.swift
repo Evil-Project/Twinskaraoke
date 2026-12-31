@@ -5,6 +5,7 @@ struct RecapChrome: View {
     let model: RecapPlaybackModel
     let music: RecapMusicPlayer
     let close: () -> Void
+    @Environment(\.recapMinimumTarget) private var minimumTarget
 
     var body: some View {
         ZStack {
@@ -25,7 +26,7 @@ struct RecapChrome: View {
                         RecapText(text: String(localized: "Skip intro"), size: 16)
                             .foregroundStyle(RecapPalette.plum)
                             .padding(.horizontal, 12)
-                            .frame(height: 44)
+                            .frame(height: minimumTarget)
                             .contentShape(.rect)
                     }
                 }
@@ -54,7 +55,7 @@ struct RecapChrome: View {
                 .labelStyle(.iconOnly)
                 .font(.system(size: 18, weight: .bold))
                 .foregroundStyle(tint)
-                .frame(width: 44, height: 44)
+                .frame(width: minimumTarget, height: minimumTarget)
                 .contentShape(.rect)
         }
     }

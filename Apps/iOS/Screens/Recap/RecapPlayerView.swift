@@ -29,6 +29,7 @@ struct RecapPlayerView: View {
                     RecapSidePanels().scaleEffect(RecapCard.scale(in: proxy.size))
                 }
                 RecapStage(model: model, music: music, play: play, close: close)
+                    .environment(\.recapMinimumTarget, RecapCard.minimumTarget(in: proxy.size))
                     .frame(width: RecapCard.size.width, height: RecapCard.size.height)
                     .clipped()
                     .scaleEffect(RecapCard.scale(in: proxy.size))
@@ -89,7 +90,6 @@ struct RecapPlayerView: View {
 
     private func sceneChanged(to phase: ScenePhase) {
         model.setActive(phase == .active)
-        guard model.hasStarted else { return }
-        if phase == .background { music.stop() } else if phase == .active { music.start() }
+        if phase == .background { music.suspend() } else if phase == .active { music.resume() }
     }
 }

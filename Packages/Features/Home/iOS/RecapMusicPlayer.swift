@@ -21,7 +21,10 @@ final class RecapMusicPlayer {
     @ObservationIgnored private var itemObservers: [NSObjectProtocol] = []
     @ObservationIgnored private var statusObservation: NSKeyValueObservation?
     @ObservationIgnored private var appAudioObserver: NSObjectProtocol?
+    @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private var isRunning = false
+    /// Stopped only because the app left the foreground.
+    @ObservationIgnored private var isSuspended = false
     @ObservationIgnored private var failures = 0
 
     init(
@@ -52,24 +55,44 @@ final class RecapMusicPlayer {
     /// Starts, or carries on after `stop()`.
     func start() {
         guard hasTracks else { return }
+        hasStarted = true
         isRunning = true
-        if player.currentItem == nil { load(trackIndex) }
+        isSuspended = false
+        // A failed item can't play again, so it is loaded afresh.
+        if player.currentItem == nil || player.currentItem?.status == .failed {
+            failures = 0
+            load(trackIndex)
+        }
         playIfAllowed()
     }
 
     /// Pauses where it is.
     func stop() {
         isRunning = false
+        isSuspended = false
         player.pause()
+    }
+
+    /// Pauses while the app is in the background.
+    func suspend() {
+        guard isRunning else { return }
+        stop()
+        isSuspended = true
+    }
+
+    /// Carries on after `suspend()`, unless the listener's own music took over
+    /// in the meantime, which stops this player.
+    func resume() {
+        guard isSuspended else { return }
+        start()
     }
 
     func toggleMuted() {
         isMuted.toggle()
         if isMuted {
             player.pause()
-        } else {
-            isRunning = true
-            playIfAllowed()
+        } else if hasStarted {
+            start()
         }
     }
 

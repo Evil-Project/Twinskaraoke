@@ -3,6 +3,7 @@ import SwiftUI
 struct RecapShareSlide: View {
     let story: RecapStory
     let replay: () -> Void
+    @Environment(\.recapMinimumTarget) private var minimumTarget
     /// Picked again every time the slide opens.
     @State private var dancers = RecapDancer.finale()
 
@@ -55,7 +56,7 @@ struct RecapShareSlide: View {
                         RecapText(text: String(localized: "Share recap"), size: 17)
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 48)
+                            .frame(height: max(48, minimumTarget))
                             .background(RecapPalette.pink)
                             .contentShape(.rect)
                     }
@@ -67,7 +68,7 @@ struct RecapShareSlide: View {
                         .foregroundStyle(RecapPalette.control)
                         .padding(.horizontal, 18)
                         .frame(maxWidth: recap.shareURL == nil ? .infinity : nil)
-                        .frame(height: 48)
+                        .frame(height: max(48, minimumTarget))
                         .background(RecapPalette.card)
                         .overlay { Rectangle().strokeBorder(RecapPalette.pink, lineWidth: 2) }
                         .contentShape(.rect)

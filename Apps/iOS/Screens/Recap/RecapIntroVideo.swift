@@ -14,7 +14,9 @@ struct RecapIntroVideo: View {
             .accessibilityElement()
             .accessibilityLabel("Neuro and Evil Karaoke Recap intro animation")
             .accessibilityAddTraits(.isImage)
-            .onChange(of: visit) { player.seek(to: .zero) }
+            // The slide after the intro is a new visit too, and fades in over
+            // the frame the intro stopped at.
+            .onChange(of: visit) { if isPlaying { player.seek(to: .zero) } }
             .onChange(of: isPlaying, initial: true) { _, playing in
                 if playing { player.play() } else { player.pause() }
             }

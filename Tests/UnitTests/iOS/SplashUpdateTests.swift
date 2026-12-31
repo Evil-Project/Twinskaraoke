@@ -75,6 +75,16 @@ import WebKit
         let update = cardOnlyAnnouncement()
         try studio.importData(update.encoded())
         #expect(studio.draft == update)
+        var full = update
+        full.slides = (1 ... 30).map { index in
+            var slide = update.slides[0]
+            slide.id = "card-\(index)"
+            return slide
+        }
+        try studio.importData(full.encoded())
+        studio.newAnnouncement()
+        #expect(studio.draft == full && studio.message != nil, "No room for the release notes page")
+        try studio.importData(update.encoded())
         studio.newAnnouncement()
         #expect(studio.draft.cardOnly == nil)
         #expect(studio.draft.slides.first?.releaseNotes != nil && studio.draft.slides.last == update.slides[0])

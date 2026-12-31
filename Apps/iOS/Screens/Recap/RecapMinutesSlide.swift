@@ -22,7 +22,7 @@ struct RecapMinutesSlide: View {
                 .recapRise()
                 VStack(alignment: .leading, spacing: 10) {
                     RecapOutlinedText(text: number, size: numberSize, lineWidth: 2.5, tracking: -2)
-                    RecapText(text: String(localized: "minutes", comment: "Karaoke Recap: the unit under a big number."),
+                    RecapText(text: unit,
                               size: 50, lineHeight: 1, isDisplay: true)
                         .foregroundStyle(RecapPalette.pink)
                 }
@@ -46,6 +46,12 @@ struct RecapMinutesSlide: View {
             RecapSprite(name: "evil-sing", scale: 0.95).recapPlaced(.bottomTrailing, x: 116, y: 150).recapRise(0.8)
             RecapSprite(name: "neuro-sing", scale: 0.95).recapPlaced(.bottomTrailing, x: 10, y: 150).recapRise(0.5)
         }
+    }
+
+    private var unit: String {
+        recap.minutesListened == 1
+            ? String(localized: "minute", comment: "Karaoke Recap: the unit under a big 1.")
+            : String(localized: "minutes", comment: "Karaoke Recap: the unit under a big number.")
     }
 
     private var number: String { recap.minutesListened.formatted(.number.locale(locale)) }

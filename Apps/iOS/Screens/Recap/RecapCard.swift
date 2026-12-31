@@ -14,6 +14,16 @@ enum RecapCard {
     }
 
     static let wideMinimumWidth: CGFloat = 900
+
+    /// 44 points on the screen, measured on the card.
+    static func minimumTarget(in available: CGSize) -> CGFloat {
+        44 / min(1, scale(in: available))
+    }
+}
+
+extension EnvironmentValues {
+    /// The smallest side a button on the card may have.
+    @Entry var recapMinimumTarget: CGFloat = 44
 }
 
 extension View {

@@ -398,6 +398,7 @@ struct AccountToolbarButton: View {
         .accessibilityIdentifier("AccountToolbarButton")
         .accessibilityLabel(accessibilityLabel)
         .accessibilityValue(RecapStore.shared.showsAccountDot ? String(localized: "New recap") : "")
+        .task { await RecapStore.shared.loadIfNeeded() }
         .accessibilityHint("Opens account and settings.")
     }
 

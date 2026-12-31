@@ -158,6 +158,21 @@ struct RecapStoreTests {
         #expect(store.recap != nil && !store.isNew)
     }
 
+    @Test("A screen that goes away doesn't take the recap from the others")
+    func callerCancelled() async throws {
+        let recap = try RecapFixtures.recap()
+        let service = RecapStore.Service(account: { .signedIn("one") }, recap: {
+            try await Task.sleep(for: .milliseconds(50))
+            return recap
+        })
+        let store = try RecapStore(service: service, defaults: makeDefaults())
+        let home = Task { await store.loadIfNeeded() }
+        await Task.yield()
+        home.cancel()
+        await home.value
+        #expect(store.recap == recap)
+    }
+
     @Test("A recap that arrives after the account changed is dropped")
     func lateAnswer() async throws {
         let backend = try backend()

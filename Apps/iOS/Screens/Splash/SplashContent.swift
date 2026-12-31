@@ -95,7 +95,8 @@ nonisolated struct SplashContent: Codable, Equatable {
             try require(enabled && targetVersion == nil && targetBuild == nil, "Install content must be enabled and have no release targets.")
         }
         if cardOnly == true {
-            try require(kind == .update && slides.allSatisfy { $0.releaseNotes == nil }, "Only an update without release notes can be card only.")
+            try require(kind == .update && slides.allSatisfy { $0.releaseNotes == nil },
+                        String(localized: "Only an update without release notes can be card only."))
         }
         for (index, slide) in slides.enumerated() {
             let prefix = "Slide \(index + 1): "

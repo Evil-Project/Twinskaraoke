@@ -73,8 +73,12 @@ final class RecapPlaybackModel {
     /// again when anything above changes.
     func waitForNextSlide() async {
         guard hasStarted, !isLast, !isPaused else { return }
+        let waitingVisit = visit
         let remaining = Self.duration(of: slide) - clock.elapsed(at: .now)
         do { try await Task.sleep(for: .seconds(max(0, remaining))) } catch { return }
+        // A tap can open the next slide after the sleep ended but before this
+        // runs; going on would skip a slide.
+        guard !Task.isCancelled, visit == waitingVisit else { return }
         next()
     }
 

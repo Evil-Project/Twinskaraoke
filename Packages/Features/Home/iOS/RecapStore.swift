@@ -98,6 +98,12 @@ final class RecapStore {
         generation += 1
         let current = generation
         hasLoaded = true
+        // Its own task: the screen that asked can go away, and Home and Account
+        // share the answer.
+        await Task { await load(generation: current, at: now) }.value
+    }
+
+    private func load(generation current: Int, at now: Date) async {
         guard let identity = await service.account() else {
             if current == generation { hasLoaded = false }
             return

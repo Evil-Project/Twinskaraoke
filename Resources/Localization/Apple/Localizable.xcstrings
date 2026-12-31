@@ -98,6 +98,131 @@
         }
       }
     },
+    "%@: %lld days" : {
+      "comment" : "VoiceOver, Karaoke Recap: a singer's name and their days.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@: %2$lld Tag"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@: %2$lld Tage"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@: %2$lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@: %2$lld days"
+                }
+              }
+            }
+          }
+        },
+        "fi" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@: %2$lld päivä"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@: %2$lld päivää"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ : %2$lld jour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ : %2$lld jours"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：%2$lld日"
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@: %2$lld дні"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@: %2$lld днів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@: %2$lld день"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@: %2$lld дні"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：%2$lld 天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：%2$lld 天"
+          }
+        }
+      }
+    },
     "%lld days" : {
       "localizations" : {
         "de" : {
@@ -1234,6 +1359,53 @@
         }
       }
     },
+    "Delete a slide first. A new announcement needs room for release notes." : {
+      "comment" : "Splash Screen Studio error.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lösche zuerst eine Folie. Eine neue Ankündigung braucht Platz für Versionshinweise."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poista ensin yksi dia. Uusi ilmoitus tarvitsee tilaa julkaisutiedoille."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimez d’abord une diapo. Une nouvelle annonce a besoin de place pour les notes de version."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先にスライドを1枚削除してください。新しいお知らせにはリリースノート用の空きが必要です。"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спочатку видаліть слайд. Нове оголошення потребує місця для приміток до випуску."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先删除一张幻灯片。新公告需要为更新说明留出位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先刪除一張投影片。新公告需要為更新說明留出位置。"
+          }
+        }
+      }
+    },
     "Evening\nlistener" : {
       "localizations" : {
         "de" : {
@@ -1512,6 +1684,53 @@
         }
       }
     },
+    "minute" : {
+      "comment" : "Karaoke Recap: the unit under a big 1.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minute"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "minuutti"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "minute"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "хв"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分钟"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分鐘"
+          }
+        }
+      }
+    },
     "minutes" : {
       "comment" : "Karaoke Recap: the unit under a big number.",
       "localizations" : {
@@ -1542,7 +1761,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "хвилин"
+            "value" : "хв"
           }
         },
         "zh-Hans" : {
@@ -1698,6 +1917,53 @@
         }
       }
     },
+    "Neuro & Evil Karaoke Recap" : {
+      "comment" : "VoiceOver: the recap's logo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuro & Evil Karaoke-Rückblick"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuro & Evil -karaokekooste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rétro karaoké Neuro & Evil"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuro & Evil カラオケRecap"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підсумки караоке Neuro & Evil"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuro & Evil 卡拉OK年度回顾"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuro & Evil 卡拉OK年度回顧"
+          }
+        }
+      }
+    },
     "Neuro and Evil Karaoke Recap intro animation" : {
       "comment" : "VoiceOver: the video that opens the recap.",
       "localizations" : {
@@ -1838,6 +2104,53 @@
         }
       }
     },
+    "Only an update without release notes can be card only." : {
+      "comment" : "Splash Screen Studio error.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur ein Update ohne Versionshinweise kann nur aus einer Karte bestehen."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vain päivitys ilman julkaisutietoja voi olla pelkkä kortti."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seule une mise à jour sans notes de version peut être une simple carte."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カードのみにできるのは、リリースノートのないアップデートだけです。"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лише оновлення без приміток до випуску може складатися тільки з картки."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有不含更新说明的更新才能仅显示卡片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有不含更新說明的更新才能僅顯示卡片。"
+          }
+        }
+      }
+    },
     "Other" : {
       "comment" : "Karaoke Recap: all other cover artists together.",
       "localizations" : {
@@ -1881,6 +2194,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他"
+          }
+        }
+      }
+    },
+    "play" : {
+      "comment" : "Karaoke Recap: a noun, the unit under the number 1.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "toisto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "écoute"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回再生"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "раз"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次播放"
           }
         }
       }
@@ -1978,7 +2338,7 @@
       }
     },
     "plays" : {
-      "comment" : "Karaoke Recap: the unit under a number of plays.",
+      "comment" : "Karaoke Recap: a noun, the unit under a number of plays.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2007,7 +2367,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "разів"
+            "value" : "раз(ів)"
           }
         },
         "zh-Hans" : {

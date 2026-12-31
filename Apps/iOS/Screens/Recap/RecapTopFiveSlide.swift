@@ -33,6 +33,12 @@ private struct RecapTopFiveRow: View {
     let rank: Int
     let song: KaraokeRecap.TopSong
 
+    private var unit: String {
+        song.plays == 1
+            ? String(localized: "play", comment: "Karaoke Recap: a noun, the unit under the number 1.")
+            : String(localized: "plays", comment: "Karaoke Recap: a noun, the unit under a number of plays.")
+    }
+
     var body: some View {
         HStack(spacing: 14) {
             RecapOutlinedText(text: String(rank), size: 44, lineWidth: 1.5)
@@ -52,7 +58,7 @@ private struct RecapTopFiveRow: View {
             VStack(alignment: .trailing, spacing: 0) {
                 RecapText(text: song.plays.formatted(), size: 24, lineHeight: 1.1)
                     .foregroundStyle(RecapPalette.pink)
-                RecapText(text: String(localized: "plays", comment: "Karaoke Recap: the unit under a number of plays."), size: 16)
+                RecapText(text: unit, size: 16)
             }
             .fixedSize()
         }
@@ -66,6 +72,7 @@ private struct RecapTopFiveRow: View {
 private struct RecapRunners: View {
     @Environment(\.appReduceEffects) private var reduceEffects
     @Environment(\.recapIsPaused) private var isPaused
+    @Environment(\.scenePhase) private var scenePhase
     @State private var clock = ActiveAnimationClock()
 
     var body: some View {
@@ -81,7 +88,7 @@ private struct RecapRunners: View {
         .onDisappear { clock.setRunning(false, at: .now) }
     }
 
-    private var runs: Bool { !reduceEffects && !isPaused }
+    private var runs: Bool { !reduceEffects && !isPaused && scenePhase == .active }
 
     private func offset(at date: Date) -> CGFloat {
         guard !reduceEffects else { return 0 }
