@@ -76,8 +76,11 @@ that ID. Completion IDs survive updates and downgrades. Only the currently bundl
 enabled, matching announcement is considered; no missed-release backlog is shown.
 For an ordinary update, leave **Show Update Walkthrough for This Release** off,
 export the disabled `update.json`, replace its source file, then rebuild. The
-bundled 1.1.0 build 36 update is enabled and includes release notes followed by
-a hosted survey as the final slide.
+bundled 1.1.1 build 42 update is a single New Year's card.
+
+For a greeting without release notes, add `"cardOnly" : true` to `update.json`.
+Studio keeps such an update as it is; New Announcement clears the setting and
+brings the Release notes page back.
 
 Install comes first when both are pending, then Update, before the app opens.
 Native pages use Next, Back, and the final Done action. Website completion uses

@@ -379,11 +379,14 @@ struct AccountToolbarButton: View {
             // registers three notification observers, only to discard it.
             DeferredView { AccountView() }
         } label: {
-            if let url = avatarURL {
-                ToolbarAvatarLabel(url: url)
-            } else {
-                ToolbarIconLabel(systemImage: "person.fill")
+            Group {
+                if let url = avatarURL {
+                    ToolbarAvatarLabel(url: url)
+                } else {
+                    ToolbarIconLabel(systemImage: "person.fill")
+                }
             }
+            .overlay(alignment: .topTrailing) { RecapAccountDot() }
         }
         // Note this may not fire: SwiftUI substitutes its own button style
         // inside a `ToolbarItem` and discards the custom style's feedback with
@@ -394,6 +397,8 @@ struct AccountToolbarButton: View {
         .buttonStyle(PressableButtonStyle(scale: 0.92, dim: 0.78, haptic: .selection))
         .accessibilityIdentifier("AccountToolbarButton")
         .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(RecapStore.shared.showsAccountDot ? String(localized: "New recap") : "")
+        .task { await RecapStore.shared.loadIfNeeded() }
         .accessibilityHint("Opens account and settings.")
     }
 

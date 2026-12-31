@@ -10,6 +10,8 @@ struct AccountView: View {
     @State private var badges: [Badge] = []
     @State private var uploadLimits: UploadLimits?
     @State private var levelUpAnnouncement: LevelUpAnnouncement?
+    @State private var isWatchingRecap = false
+    private let recapStore = RecapStore.shared
 
     private var usesWideOverview: Bool {
         horizontalSizeClass == .regular
@@ -20,6 +22,8 @@ struct AccountView: View {
             accountContent
                 .navigationTitle("Account")
                 .navigationBarTitleDisplayMode(.large)
+                .recapPlayer(isPresented: $isWatchingRecap)
+                .onChange(of: recapStore.showsAccountDot, initial: true) { recapStore.accountOpened() }
                 .sheet(isPresented: $showLoginSheet) {
                     LoginSheet(auth: auth)
                 }
@@ -64,6 +68,7 @@ struct AccountView: View {
     private var accountList: some View {
         InsetGroupedList {
             profileSection
+            recapSection
             generalSection
             if auth.isLoggedIn { signOutSection }
         }
@@ -119,6 +124,17 @@ struct AccountView: View {
             }
         }
     }
+
+    @ViewBuilder
+    private var recapSection: some View {
+        if auth.isLoggedIn, let recap = recapStore.recap {
+            Section {
+                RecapAccountRow(year: recap.year, isNew: recapStore.isNew, watch: watchRecap)
+            }
+        }
+    }
+
+    private func watchRecap() { isWatchingRecap = true }
 
     private var generalSection: some View {
         Section {
