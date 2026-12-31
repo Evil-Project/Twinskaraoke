@@ -6,6 +6,7 @@ struct RecapIntroVideo: View {
     /// Starts over whenever this changes.
     let visit: Int
     let isPlaying: Bool
+    @Environment(\.scenePhase) private var scenePhase
     @State private var player = Self.makePlayer()
 
     var body: some View {
@@ -17,11 +18,14 @@ struct RecapIntroVideo: View {
             // The slide after the intro is a new visit too, and fades in over
             // the frame the intro stopped at.
             .onChange(of: visit) { if isPlaying { player.seek(to: .zero) } }
-            .onChange(of: isPlaying, initial: true) { _, playing in
+            .onChange(of: runs, initial: true) { _, playing in
                 if playing { player.play() } else { player.pause() }
             }
             .onDisappear { player.pause() }
     }
+
+    /// Stops with the slide's clock, which only runs while the app is in front.
+    private var runs: Bool { isPlaying && scenePhase == .active }
 
     private static func makePlayer() -> AVPlayer {
         let player = Bundle.main.url(forResource: "recap-intro", withExtension: "mp4").map(AVPlayer.init(url:)) ?? AVPlayer()

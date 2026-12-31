@@ -161,14 +161,20 @@ struct RecapStoreTests {
     @Test("A screen that goes away doesn't take the recap from the others")
     func callerCancelled() async throws {
         let recap = try RecapFixtures.recap()
+        let started = AsyncStream<Void>.makeStream()
+        let released = AsyncStream<Void>.makeStream()
         let service = RecapStore.Service(account: { .signedIn("one") }, recap: {
-            try await Task.sleep(for: .milliseconds(50))
+            started.continuation.yield()
+            // Ends early when the request is cancelled.
+            for await _ in released.stream { break }
+            try Task.checkCancellation()
             return recap
         })
         let store = try RecapStore(service: service, defaults: makeDefaults())
         let home = Task { await store.loadIfNeeded() }
-        await Task.yield()
+        for await _ in started.stream { break }
         home.cancel()
+        released.continuation.yield()
         await home.value
         #expect(store.recap == recap)
     }

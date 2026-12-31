@@ -82,9 +82,17 @@ struct RecapPlaybackTests {
         player.resume()
         #expect(pauses == 2)
         player.suspend()
-        player.stop() // what the app's own music does when it starts
+        #expect(player.isSuspended)
+        center.post(name: MediaPlaybackCoordinator.audioWillPlay, object: nil)
+        // The observer hops to the main actor in a task.
+        #expect(await eventually { !player.isSuspended })
         player.resume()
         #expect(pauses == 2)
+    }
+
+    private func eventually(_ condition: () -> Bool) async -> Bool {
+        for _ in 0 ..< 1000 where !condition() { await Task.yield() }
+        return condition()
     }
 
     @Test("Muting before Play is only a choice; it never stops the app's music")
