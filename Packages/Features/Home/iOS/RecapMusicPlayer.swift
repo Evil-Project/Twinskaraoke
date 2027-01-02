@@ -2,7 +2,7 @@ import AVFoundation
 import Foundation
 import Observation
 
-/// Plays the recap's top covers in order, each in full, then starts over.
+/// Plays a recap's covers in order, each in full, then starts over.
 ///
 /// It runs apart from the app's music player, like the Bandle clip and the
 /// video player: it pauses the app's music before it plays, and pauses itself
@@ -12,7 +12,7 @@ import Observation
 final class RecapMusicPlayer {
     private(set) var isMuted = false
     /// Which track is loaded; for tests.
-    private(set) var trackIndex = 0
+    private(set) var trackIndex: Int
 
     @ObservationIgnored private let tracks: [URL]
     @ObservationIgnored private let player = AVPlayer()
@@ -27,16 +27,20 @@ final class RecapMusicPlayer {
     /// Stopped only because the app left the foreground. Readable for tests.
     @ObservationIgnored private(set) var isSuspended = false
     @ObservationIgnored private var failures = 0
+    @ObservationIgnored private var fading: Task<Void, Never>?
 
     init(
         tracks: [URL],
+        startIndex: Int = 0,
+        level: Double = 0.5,
         notificationCenter: NotificationCenter = .default,
         pauseAppPlayback: @escaping @MainActor () -> Void = { AudioPlayerManager.shared.pauseIfPlaying() }
     ) {
         self.tracks = tracks
+        trackIndex = tracks.indices.contains(startIndex) ? startIndex : 0
         self.notificationCenter = notificationCenter
         self.pauseAppPlayback = pauseAppPlayback
-        player.volume = 0.5
+        player.volume = Float(level)
         appAudioObserver = notificationCenter.addObserver(
             forName: MediaPlaybackCoordinator.audioWillPlay, object: nil, queue: .main
         ) { [weak self] _ in
@@ -46,6 +50,7 @@ final class RecapMusicPlayer {
 
     isolated deinit {
         player.pause()
+        fading?.cancel()
         statusObservation?.invalidate()
         itemObservers.forEach(notificationCenter.removeObserver)
         if let appAudioObserver { notificationCenter.removeObserver(appAudioObserver) }
@@ -86,6 +91,19 @@ final class RecapMusicPlayer {
     func resume() {
         guard isSuspended else { return }
         start()
+    }
+
+    /// Makes room for voices, or takes it back, over about half a second.
+    func fade(to level: Double) {
+        fading?.cancel()
+        let target = Float(level)
+        fading = Task { [weak self] in
+            while let self, abs(target - player.volume) > 0.02 {
+                player.volume += target > player.volume ? 0.02 : -0.02
+                do { try await Task.sleep(for: .milliseconds(30)) } catch { return }
+            }
+            self?.player.volume = target
+        }
     }
 
     func toggleMuted() {

@@ -3,6 +3,8 @@ import SwiftUI
 struct RecapShareSlide: View {
     let story: RecapStory
     let replay: () -> Void
+    /// Nil while the site recap can't be shown.
+    var openSiteRecap: (() -> Void)?
     @Environment(\.recapMinimumTarget) private var minimumTarget
     /// Picked again every time the slide opens.
     @State private var dancers = RecapDancer.finale()
@@ -76,6 +78,18 @@ struct RecapShareSlide: View {
                 }
                 .buttonStyle(PressableButtonStyle(scale: 0.98, dim: 0.9, haptic: .selection))
                 .accessibilityIdentifier("Recap.Replay")
+            }
+            if let openSiteRecap {
+                Button(action: openSiteRecap) {
+                    RecapFittedText(text: String(localized: "See the site recap"), size: 17)
+                        .foregroundStyle(RecapPalette.control)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: max(48, minimumTarget))
+                        .overlay { Rectangle().strokeBorder(RecapPalette.pink, lineWidth: 2) }
+                        .contentShape(.rect)
+                }
+                .buttonStyle(PressableButtonStyle(scale: 0.98, dim: 0.9, haptic: .selection))
+                .accessibilityIdentifier("Recap.OpenSite")
             }
         }
         .foregroundStyle(RecapPalette.plum)

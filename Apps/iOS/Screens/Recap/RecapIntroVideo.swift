@@ -34,22 +34,3 @@ struct RecapIntroVideo: View {
         return player
     }
 }
-
-/// `VideoPlayer` always adds its own controls, so the layer is bridged.
-private struct RecapVideoLayer: UIViewRepresentable {
-    let player: AVPlayer
-
-    func makeUIView(context: Context) -> LayerView {
-        let view = LayerView()
-        view.playerLayer?.player = player
-        view.playerLayer?.videoGravity = .resizeAspectFill
-        return view
-    }
-
-    func updateUIView(_ view: LayerView, context: Context) {}
-
-    final class LayerView: UIView {
-        override static var layerClass: AnyClass { AVPlayerLayer.self }
-        var playerLayer: AVPlayerLayer? { layer as? AVPlayerLayer }
-    }
-}

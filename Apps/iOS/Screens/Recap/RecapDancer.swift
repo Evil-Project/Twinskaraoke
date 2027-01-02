@@ -25,7 +25,6 @@ struct RecapDancer: Equatable {
         RecapDancer("neuro-run", 4, 99, 113, 120),
         RecapDancer("neuro-sleep", 2, 109, 63, 960),
         RecapDancer("neuro-pat-evil", 4, 138, 114),
-        RecapDancer("neuro-wink-loop", 10, 114, 118),
         RecapDancer("evil-dance1", 6, 120, 115),
         RecapDancer("evil-dance2", 8, 105, 118),
         RecapDancer("evil-dance3", 8, 98, 113),
@@ -35,6 +34,17 @@ struct RecapDancer: Equatable {
         RecapDancer("evil-sit", 6, 98, 101, 200),
         RecapDancer("evil-run", 4, 121, 112, 120),
         RecapDancer("duo-dance", 34, 183, 117),
+        RecapDancer("neuro-wink-loop", 10, 114, 118),
+        RecapDancer("neuro-listen", 12, 79, 89, 200),
+        RecapDancer("neuro-melee", 10, 168, 115, 120),
+        RecapDancer("neuro-idle-loop", 39, 107, 117, 170),
+        RecapDancer("neuro-jet", 4, 403, 198, 90),
+        RecapDancer("evil-listen", 12, 86, 88, 200),
+        RecapDancer("evil-melee", 14, 191, 117, 110),
+        RecapDancer("evil-idle", 19, 154, 117),
+        RecapDancer("evil-jet", 4, 422, 135, 90),
+        RecapDancer("bomb-evil", 3, 56, 126, 120),
+        RecapDancer("explosion", 19, 300, 158, 47),
     ].map { ($0.name, $0) })
 
     static let duo = "duo-dance"

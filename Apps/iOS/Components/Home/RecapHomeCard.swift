@@ -1,10 +1,13 @@
 import SwiftUI
 
-/// Announces the yearly recap above Home's first shelf, in the look of the
+/// Announces the yearly recaps above Home's first shelf, in the look of the
 /// Bandle card. Gone for good once dismissed or watched.
 struct RecapHomeCard: View {
     let year: Int
-    let watch: () -> Void
+    /// Nil for listeners without a recap of their own, also signed out.
+    let watchPersonal: (() -> Void)?
+    /// Nil while the site's recap can't be shown.
+    let watchSite: (() -> Void)?
     let dismiss: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -15,22 +18,17 @@ struct RecapHomeCard: View {
                 .textCase(.uppercase)
                 .foregroundStyle(Color.appAccent)
             VStack(alignment: .leading, spacing: AM.Spacing.xs) {
-                Text("Your \(String(year)) Recap is here", comment: "The placeholder is a year.")
+                title
                     .font(AM.Font.groupHeader)
                     .foregroundStyle(.primary)
-                Text("Top covers, listening time and streaks")
+                caption
                     .font(AM.Font.tileCaption)
                     .foregroundStyle(.secondary)
             }
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
-            Button(action: watch) {
-                RecapWatchLabel()
-            }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .padding(.top, AM.Spacing.xs)
-            .accessibilityIdentifier("Home.Recap.Watch")
+            RecapWatchButtons(watchPersonal: watchPersonal, watchSite: watchSite)
+                .padding(.top, AM.Spacing.xs)
         }
         .padding(AM.Spacing.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -64,16 +62,69 @@ struct RecapHomeCard: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("Home.Recap")
     }
+
+    private var title: Text {
+        watchPersonal == nil
+            ? Text("The \(String(year)) Karaoke Recap is here", comment: "The placeholder is a year.")
+            : Text("Your \(String(year)) Recap is here", comment: "The placeholder is a year.")
+    }
+
+    private var caption: Text {
+        watchPersonal == nil
+            ? Text("Top covers, artworks and quotes of the year")
+            : Text("Top covers, listening time and streaks")
+    }
+}
+
+/// One or both recaps, as wide as the longer name.
+private struct RecapWatchButtons: View {
+    let watchPersonal: (() -> Void)?
+    let watchSite: (() -> Void)?
+
+    var body: some View {
+        VStack(spacing: AM.Spacing.s) {
+            if let watchPersonal {
+                Button(action: watchPersonal) {
+                    RecapWatchLabel(title: watchSite == nil ? Text("Watch") : Text("Your recap"))
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("Home.Recap.Watch")
+                if let watchSite {
+                    Button(action: watchSite) {
+                        RecapButtonLabel(title: Text("Site recap", comment: "Plays the Karaoke Player website's recap, which is the same for everyone."))
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("Home.Recap.WatchSite")
+                }
+            } else if let watchSite {
+                Button(action: watchSite) { RecapWatchLabel(title: Text("Watch")) }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("Home.Recap.WatchSite")
+            }
+        }
+        .buttonBorderShape(.capsule)
+        .fixedSize(horizontal: true, vertical: false)
+    }
+}
+
+private struct RecapButtonLabel: View {
+    let title: Text
+
+    var body: some View {
+        Label { title } icon: { Image(systemName: "play.fill") }
+            .font(AM.Font.primaryAction)
+            .frame(maxWidth: .infinity)
+    }
 }
 
 /// White on the accent, except where the theme's accent is too light for it
 /// (Neuro's cyan); there the theme's own dark background colour reads better.
 private struct RecapWatchLabel: View {
+    let title: Text
     @Environment(\.self) private var environment
 
     var body: some View {
-        Label("Watch", systemImage: "play.fill")
-            .font(AM.Font.primaryAction)
+        RecapButtonLabel(title: title)
             .foregroundStyle(isLight(Color.appAccent.resolve(in: environment)) ? Color.appBackground : .white)
     }
 
@@ -83,6 +134,9 @@ private struct RecapWatchLabel: View {
 }
 
 #Preview("Recap Card") {
-    RecapHomeCard(year: 2026, watch: {}, dismiss: {})
-        .musicScreenBackground()
+    VStack {
+        RecapHomeCard(year: 2026, watchPersonal: {}, watchSite: {}, dismiss: {})
+        RecapHomeCard(year: 2026, watchPersonal: nil, watchSite: {}, dismiss: {})
+    }
+    .musicScreenBackground()
 }

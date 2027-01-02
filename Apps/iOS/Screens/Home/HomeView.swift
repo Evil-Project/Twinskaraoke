@@ -3,11 +3,11 @@ import SwiftUI
 struct HomeView: View {
     @Environment(HomeViewModel.self) var viewModel
     private let recentlyPlayed = RecentlyPlayedStore.shared
-    private let recapStore = RecapStore.shared
+    private let recaps = RecapAnnouncements.shared
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.appReduceMotion) private var reduceMotion
     @State private var artworkPrefetchTracker = ArtworkPrefetchTracker()
-    @State private var isWatchingRecap = false
+    @State private var watchedRecap: RecapKind?
 
     private var loadingAnimation: Animation? {
         reduceMotion ? nil : AppMotion.standard
@@ -48,18 +48,15 @@ struct HomeView: View {
                                 if viewModel.isShowingSavedContent {
                                     HomeSavedContentNotice()
                                 }
-                                if recapStore.showsHomeCard, let recap = recapStore.recap {
-                                    RecapHomeCard(year: recap.year, watch: watchRecap, dismiss: dismissRecap)
-                                        .padding(.bottom, AM.Spacing.m)
-                                        .transition(.opacity)
-                                }
+                                recapCard
                                 homeOverview(availableWidth: proxy.size.width)
                             }
                             .transition(.opacity)
                         }
                     }
                     .animation(loadingAnimation, value: viewModel.isLoading)
-                    .animation(loadingAnimation, value: recapStore.showsHomeCard)
+                    .animation(loadingAnimation, value: recaps.showsHomeCard)
+                    .animation(loadingAnimation, value: recaps.site.recap == nil)
                     .padding(.top, AM.Spacing.l)
                     .padding(.bottom, AM.Spacing.l)
                 }
@@ -76,10 +73,10 @@ struct HomeView: View {
             }
             .refreshableWithTick {
                 await viewModel.refreshHomeData()
-                await recapStore.loadIfNeeded()
+                await recaps.load()
             }
             .task { viewModel.fetchHomeData() }
-            .recapPlayer(isPresented: $isWatchingRecap)
+            .recapPlayer($watchedRecap)
             .onChange(of: artworkPrefetchSignature) { _, _ in
                 prefetchVisibleArtworkIfNeeded()
             }
@@ -94,14 +91,27 @@ struct HomeView: View {
         }
     }
 
-    private func watchRecap() {
+    @ViewBuilder private var recapCard: some View {
+        if recaps.showsHomeCard, let year = recaps.year {
+            RecapHomeCard(
+                year: year,
+                watchPersonal: recaps.personal.recap == nil ? nil : { watch(.personal) },
+                watchSite: recaps.site.recap == nil ? nil : { watch(.site) },
+                dismiss: dismissRecap
+            )
+            .padding(.bottom, AM.Spacing.m)
+            .transition(.opacity)
+        }
+    }
+
+    private func watch(_ recap: RecapKind) {
         AppHaptic.commit.play()
-        isWatchingRecap = true
+        watchedRecap = recap
     }
 
     private func dismissRecap() {
         AppHaptic.dismiss.play()
-        recapStore.dismissHomeCard()
+        recaps.dismissHomeCard()
     }
 
     @ViewBuilder

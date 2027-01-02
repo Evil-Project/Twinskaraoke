@@ -5,9 +5,17 @@ import Observation
 /// is paused.
 @MainActor
 @Observable
-final class RecapPlaybackModel {
-    let story: RecapStory
-    let slides: [RecapSlide]
+final class RecapPlaybackModel<Slide: Equatable & Sendable> {
+    /// How long a slide stays.
+    struct Timing {
+        /// How long its bar takes to fill.
+        let duration: TimeInterval
+        /// False when something on the slide, such as a video, decides when it
+        /// is over.
+        var endsByItself = true
+    }
+
+    let slides: [Slide]
     private(set) var hasStarted = false
     private(set) var index = 0
     private(set) var isPaused = false
@@ -19,28 +27,26 @@ final class RecapPlaybackModel {
     @ObservationIgnored private var clock = ActiveAnimationClock()
     /// The app is in front and the story may move by itself.
     @ObservationIgnored private var isActive = true
+    @ObservationIgnored private let timing: @MainActor (Slide) -> Timing
     @ObservationIgnored private let sleep: @MainActor (TimeInterval) async throws -> Void
 
     /// `sleep` waits out a slide; tests replace it.
     init(
-        story: RecapStory,
+        slides: [Slide],
+        timing: @escaping @MainActor (Slide) -> Timing,
         sleep: @escaping @MainActor (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
     ) {
-        self.story = story
+        self.slides = slides
+        self.timing = timing
         self.sleep = sleep
-        slides = story.slides
     }
 
-    var slide: RecapSlide { slides[index] }
+    var slide: Slide { slides[index] }
     var isLast: Bool { index == slides.count - 1 }
-
-    static func duration(of slide: RecapSlide) -> TimeInterval {
-        slide == .intro ? 11 : 7
-    }
 
     /// How full the current slide's bar is, 0 to 1.
     func progress(at date: Date) -> Double {
-        min(1, clock.elapsed(at: date) / Self.duration(of: slide))
+        min(1, clock.elapsed(at: date) / timing(slide).duration)
     }
 
     func start(at date: Date = .now) {
@@ -78,9 +84,10 @@ final class RecapPlaybackModel {
     /// The view runs it while the app is in front, and cancels and starts it
     /// again when anything above changes.
     func waitForNextSlide() async {
-        guard hasStarted, !isLast, !isPaused else { return }
+        let timing = timing(slide)
+        guard hasStarted, !isLast, !isPaused, timing.endsByItself else { return }
         let waitingVisit = visit
-        let remaining = Self.duration(of: slide) - clock.elapsed(at: .now)
+        let remaining = timing.duration - clock.elapsed(at: .now)
         do { try await sleep(max(0, remaining)) } catch { return }
         // A tap can open the next slide or pause after the sleep ended but
         // before this runs; going on would skip a slide or undo the pause.
@@ -99,5 +106,20 @@ final class RecapPlaybackModel {
 
     private func updateClock(at date: Date) {
         clock.setRunning(hasStarted && !isPaused && isActive, at: date)
+    }
+}
+
+extension RecapPlaybackModel where Slide == RecapSlide {
+    convenience init(
+        story: RecapStory,
+        sleep: @escaping @MainActor (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
+    ) {
+        self.init(slides: story.slides, timing: { Timing(duration: $0 == .intro ? 11 : 7) }, sleep: sleep)
+    }
+}
+
+extension RecapPlaybackModel where Slide == RecapSiteSlide {
+    convenience init(story: RecapSiteStory) {
+        self.init(slides: story.slides, timing: { Timing(duration: story.duration(of: $0), endsByItself: $0 != .quotes) })
     }
 }
