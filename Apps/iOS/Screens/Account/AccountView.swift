@@ -10,8 +10,8 @@ struct AccountView: View {
     @State private var badges: [Badge] = []
     @State private var uploadLimits: UploadLimits?
     @State private var levelUpAnnouncement: LevelUpAnnouncement?
-    @State private var isWatchingRecap = false
-    private let recapStore = RecapStore.shared
+    @State private var watchedRecap: RecapKind?
+    private let recaps = RecapAnnouncements.shared
 
     private var usesWideOverview: Bool {
         horizontalSizeClass == .regular
@@ -22,8 +22,8 @@ struct AccountView: View {
             accountContent
                 .navigationTitle("Account")
                 .navigationBarTitleDisplayMode(.large)
-                .recapPlayer(isPresented: $isWatchingRecap)
-                .onChange(of: recapStore.showsAccountDot, initial: true) { recapStore.accountOpened() }
+                .recapPlayer($watchedRecap)
+                .onChange(of: recaps.showsAccountDot, initial: true) { recaps.accountOpened() }
                 .sheet(isPresented: $showLoginSheet) {
                     LoginSheet(auth: auth)
                 }
@@ -127,14 +127,22 @@ struct AccountView: View {
 
     @ViewBuilder
     private var recapSection: some View {
-        if auth.isLoggedIn, let recap = recapStore.recap {
+        let personal = auth.isLoggedIn ? recaps.personal.recap : nil
+        let site = recaps.site.recap
+        if personal != nil || site != nil {
             Section {
-                RecapAccountRow(year: recap.year, isNew: recapStore.isNew, watch: watchRecap)
+                if let personal {
+                    RecapAccountRow(kind: .personal, year: personal.year, isNew: recaps.personal.isNew, watch: watchPersonalRecap)
+                }
+                if let site {
+                    RecapAccountRow(kind: .site, year: site.year, isNew: recaps.site.isNew, watch: watchSiteRecap)
+                }
             }
         }
     }
 
-    private func watchRecap() { isWatchingRecap = true }
+    private func watchPersonalRecap() { watchedRecap = .personal }
+    private func watchSiteRecap() { watchedRecap = .site }
 
     private var generalSection: some View {
         Section {

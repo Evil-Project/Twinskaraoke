@@ -1,9 +1,15 @@
 import SwiftUI
 
 /// The progress bars and buttons above every slide.
-struct RecapChrome: View {
-    let model: RecapPlaybackModel
+struct RecapChrome<Slide: Equatable & Sendable>: View {
+    let model: RecapPlaybackModel<Slide>
     let music: RecapMusicPlayer
+    let style: RecapChromeStyle
+    /// The site recap has no bar for its last card.
+    var barCount: Int?
+    /// How far from the top the buttons start.
+    var buttonsTop: CGFloat = 50
+    var toggleSound: (() -> Void)?
     let close: () -> Void
     @Environment(\.recapMinimumTarget) private var minimumTarget
 
@@ -11,8 +17,8 @@ struct RecapChrome: View {
         ZStack {
             if model.hasStarted {
                 HStack(spacing: 5) {
-                    ForEach(model.slides.indices, id: \.self) { index in
-                        RecapProgressBar(model: model, index: index, tint: tint, track: track)
+                    ForEach(0 ..< (barCount ?? model.slides.count), id: \.self) { index in
+                        RecapProgressBar(model: model, index: index, tint: style.tint, track: style.track)
                     }
                 }
                 .frame(width: 400, height: 5)
@@ -21,7 +27,7 @@ struct RecapChrome: View {
                 .allowsHitTesting(false)
             }
             HStack(spacing: 0) {
-                if model.hasStarted, model.slide == .intro {
+                if style == .intro {
                     Button(action: skipIntro) {
                         RecapText(text: String(localized: "Skip intro"), size: 16)
                             .foregroundStyle(RecapPalette.plum)
@@ -32,8 +38,8 @@ struct RecapChrome: View {
                 }
                 if music.hasTracks {
                     button(music.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
-                           music.isMuted ? String(localized: "Turn music on") : String(localized: "Turn music off"),
-                           action: music.toggleMuted)
+                           soundLabel,
+                           action: toggleSound ?? music.toggleMuted)
                 }
                 if model.hasStarted, !model.isLast {
                     button(model.isPaused ? "play.fill" : "pause.fill",
@@ -44,8 +50,8 @@ struct RecapChrome: View {
                     .accessibilityIdentifier("Recap.Close")
             }
             .buttonStyle(PressableButtonStyle(scale: 0.88, dim: 0.6, haptic: .selection))
-            .background(backing)
-            .recapPlaced(.topTrailing, x: 10, y: 50)
+            .background(style.backing)
+            .recapPlaced(.topTrailing, x: 10, y: buttonsTop)
         }
     }
 
@@ -54,40 +60,26 @@ struct RecapChrome: View {
             Label(label, systemImage: symbol)
                 .labelStyle(.iconOnly)
                 .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(tint)
+                .foregroundStyle(style.tint)
                 .frame(width: minimumTarget, height: minimumTarget)
                 .contentShape(.rect)
         }
     }
 
+    /// The site recap's button also turns off its voices and videos.
+    private var soundLabel: String {
+        if toggleSound == nil {
+            return music.isMuted ? String(localized: "Turn music on") : String(localized: "Turn music off")
+        }
+        return music.isMuted ? String(localized: "Turn sound on") : String(localized: "Turn sound off")
+    }
+
     private func skipIntro() { model.next() }
     private func togglePause() { model.togglePause() }
-
-    private var isDark: Bool { model.hasStarted && (model.slide == .hours || model.slide == .share) }
-    private var tint: Color { isDark ? .white : RecapPalette.control }
-
-    private var track: Color {
-        guard model.hasStarted else { return .clear }
-        return switch model.slide {
-        case .hours: .white.opacity(0.3)
-        case .share: RecapPalette.plum.opacity(0.45)
-        default: RecapPalette.control.opacity(0.22)
-        }
-    }
-
-    /// Keeps the buttons readable over moving or detailed pictures.
-    private var backing: Color {
-        guard model.hasStarted else { return .clear }
-        return switch model.slide {
-        case .intro: RecapPalette.introPaper
-        case .share: RecapPalette.control
-        default: .clear
-        }
-    }
 }
 
-private struct RecapProgressBar: View {
-    let model: RecapPlaybackModel
+private struct RecapProgressBar<Slide: Equatable & Sendable>: View {
+    let model: RecapPlaybackModel<Slide>
     let index: Int
     let tint: Color
     let track: Color

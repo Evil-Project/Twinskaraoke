@@ -15,7 +15,9 @@ final class RecapStore {
         service: .forApp(isActive: FeatureSwitches.isRecapActive && !AppRuntime.isUITestMode),
         defaults: AppRuntime.isUITestMode ? nil : .standard
     )
-    static let storageKey = "nk.recap.v1"
+    /// A new version announces the recap to everyone again, as for the badges.
+    static let storageKey = "nk.recap.v2"
+    private static let oldStorageKey = "nk.recap.v1"
     /// How long an answer without a recap holds while the app stays open.
     static let retryInterval: TimeInterval = 3600
 
@@ -41,6 +43,8 @@ final class RecapStore {
     }
 
     private(set) var recap: KaraokeRecap?
+    /// It is known whether this account has a recap, or can't be for now.
+    private(set) var hasAnswer = false
     private var progress = Progress()
 
     @ObservationIgnored private let service: Service
@@ -55,6 +59,7 @@ final class RecapStore {
     init(service: Service, defaults: UserDefaults?) {
         self.service = service
         self.defaults = defaults
+        defaults?.removeObject(forKey: Self.oldStorageKey)
     }
 
     var showsHomeCard: Bool { isUnused(progress.cardYear) }
@@ -90,6 +95,7 @@ final class RecapStore {
     func accountMayHaveChanged() async {
         guard let identity = await service.account(), identity != account else { return }
         recap = nil
+        hasAnswer = false
         progress = Progress()
         await load()
     }
@@ -112,6 +118,7 @@ final class RecapStore {
         account = identity
         guard case .signedIn = identity else {
             recap = nil
+            hasAnswer = true
             return
         }
         lastAsked = now
@@ -123,9 +130,11 @@ final class RecapStore {
             guard current == generation, identityNow == identity else { return }
             progress = savedProgress(for: identity)
             recap = loaded?.isPlayable == true ? loaded : nil
+            hasAnswer = true
         } catch {
             guard current == generation else { return }
             hasLoaded = false
+            hasAnswer = true
             DebugLogger.log("Recap load failed: \(error)", category: .network)
         }
     }

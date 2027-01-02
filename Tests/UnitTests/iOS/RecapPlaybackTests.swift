@@ -7,7 +7,7 @@ import Testing
 struct RecapPlaybackTests {
     private let start = Date(timeIntervalSince1970: 1000)
 
-    private func model() throws -> RecapPlaybackModel {
+    private func model() throws -> RecapPlaybackModel<RecapSlide> {
         try RecapPlaybackModel(story: RecapStory(recap: RecapFixtures.recap()))
     }
 

@@ -141,6 +141,16 @@ struct RecapStoreTests {
         #expect(next.showsHomeCard && next.showsAccountDot && next.isNew)
     }
 
+    @Test("Everyone sees the recap again after the reset, also after watching the old one")
+    func reset() async throws {
+        let defaults = try makeDefaults()
+        defaults.set(Data(#"{"one":{"cardYear":2026,"dotYear":2026,"watchedYear":2026}}"#.utf8), forKey: "nk.recap.v1")
+        let store = try RecapStore(service: backend().service, defaults: defaults)
+        await store.loadIfNeeded()
+        #expect(store.showsHomeCard && store.showsAccountDot && store.isNew)
+        #expect(defaults.object(forKey: "nk.recap.v1") == nil)
+    }
+
     @Test("One account's dismissal doesn't answer for another")
     func perAccount() async throws {
         let backend = try backend()

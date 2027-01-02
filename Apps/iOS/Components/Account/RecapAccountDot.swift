@@ -4,7 +4,7 @@ import SwiftUI
 /// the background's colour keeps it apart from the avatar.
 struct RecapAccountDot: View {
     var body: some View {
-        if RecapStore.shared.showsAccountDot {
+        if RecapAnnouncements.shared.showsAccountDot {
             Circle()
                 .fill(Color.appAccent)
                 .frame(width: 9, height: 9)
