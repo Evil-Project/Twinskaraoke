@@ -36,6 +36,11 @@ struct RecapStoryTests {
         }
     }
 
+    @Test("A rarity the app doesn't know isn't named", arguments: [(-1, nil), (0, 1), (3, 4), (4, nil)] as [(Int, Int?)])
+    func rarity(value: Int, stars: Int?) {
+        #expect(KaraokeRecap.Badge(name: "A", rarity: value, requirement: nil, imageUrl: nil).stars == stars)
+    }
+
     @Test("Badge pictures come from the app's picture host and stay still")
     func badgePictures() {
         func picture(_ url: String?) -> URL? {
@@ -55,6 +60,12 @@ struct RecapStoryTests {
             #expect(place.x >= 23.9 && place.x + wall.size <= 408.1)
             #expect(place.y >= 253.9 && place.y + wall.size <= 672.1)
             #expect((1 ... 3).contains(place.part))
+            // Turned, its corners reach a little further, but stay on the card
+            // and above the logo.
+            let angle = abs(place.degrees) * .pi / 180
+            let reach = wall.size * (sin(angle) + cos(angle) - 1) / 2
+            #expect(place.x - reach >= 0 && place.x + wall.size + reach <= 432)
+            #expect(place.y + wall.size + reach <= 684)
         }
         #expect(Set(wall.places.map { "\($0.x)|\($0.y)" }).count == count)
     }

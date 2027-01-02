@@ -144,6 +144,10 @@ nonisolated struct RecapStory: Equatable, Sendable {
 }
 
 nonisolated extension KaraokeRecap.Badge {
+    /// One to four, or nil for a rarity this version doesn't know, which then
+    /// isn't named.
+    var stars: Int? { (0 ... 3).contains(rarity) ? rarity + 1 : nil }
+
     /// Follows the app's picture host, for its mirror. The rest of the link
     /// stays: it asks for a still picture, and some badges are animated.
     var pictureURL: URL? {

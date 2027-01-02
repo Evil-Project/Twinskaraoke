@@ -85,10 +85,12 @@ private struct RecapRarestBadge: View {
                 RecapText(text: badge.name, size: 28, lineHeight: 1.1)
                     .foregroundStyle(RecapPalette.pink)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 2) {
-                    RecapText(text: rarity, size: 18).padding(.trailing, 5)
-                    ForEach(0 ..< stars, id: \.self) { _ in
-                        Image(systemName: "star.fill").font(.system(size: 14)).foregroundStyle(RecapPalette.star)
+                if let stars = badge.stars {
+                    HStack(spacing: 2) {
+                        RecapText(text: rarity(stars: stars), size: 18).padding(.trailing, 5)
+                        ForEach(0 ..< stars, id: \.self) { _ in
+                            Image(systemName: "star.fill").font(.system(size: 14)).foregroundStyle(RecapPalette.star)
+                        }
                     }
                 }
                 if let requirement = badge.requirement {
@@ -103,9 +105,7 @@ private struct RecapRarestBadge: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var stars: Int { min(max(badge.rarity, 0), 3) + 1 }
-
-    private var rarity: String {
+    private func rarity(stars: Int) -> String {
         switch stars {
         case 1: String(localized: "Common", comment: "How rare a badge is, 1 of 4.")
         case 2: String(localized: "Rare", comment: "How rare a badge is, 2 of 4.")
