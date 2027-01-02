@@ -143,6 +143,18 @@ nonisolated struct RecapStory: Equatable, Sendable {
     }
 }
 
+nonisolated extension KaraokeRecap.Badge {
+    /// Follows the app's picture host, for its mirror. The rest of the link
+    /// stays: it asks for a still picture, and some badges are animated.
+    var pictureURL: URL? {
+        guard let imageUrl, var components = URLComponents(string: imageUrl) else { return nil }
+        if components.host == "images.neurokaraoke.com" {
+            components.host = URL(string: StorageHost.images)?.host()
+        }
+        return components.url
+    }
+}
+
 /// The recap's days are plain days without a time zone, so all the math and
 /// formatting stays in UTC.
 nonisolated enum RecapDay {

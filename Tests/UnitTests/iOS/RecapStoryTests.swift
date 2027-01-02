@@ -36,6 +36,17 @@ struct RecapStoryTests {
         }
     }
 
+    @Test("Badge pictures come from the app's picture host and stay still")
+    func badgePictures() {
+        func picture(_ url: String?) -> URL? {
+            KaraokeRecap.Badge(name: "A", rarity: 0, requirement: nil, imageUrl: url).pictureURL
+        }
+        let path = "/account/some-id/width=400,quality=85,fit=scale-down,anim=false"
+        #expect(picture("https://images.neurokaraoke.com" + path)?.absoluteString == StorageHost.images + path)
+        #expect(picture("https://example.org/b.png")?.absoluteString == "https://example.org/b.png")
+        #expect(picture(nil) == nil)
+    }
+
     @Test("Every badge fits on the wall without leaving it", arguments: [0, 1, 5, 6, 16, 17, 60])
     func badgeWall(count: Int) {
         let wall = RecapBadgeWall(count: count)

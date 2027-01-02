@@ -119,10 +119,19 @@ private struct RecapBadgeImage: View {
     let badge: KaraokeRecap.Badge
 
     var body: some View {
-        WebImage(url: badge.imageUrl.flatMap(URL.init(string:)), options: ImageCacheConfig.defaultOptions) { image in
+        WebImage(url: badge.pictureURL, options: ImageCacheConfig.defaultOptions) { image in
             image.resizable().scaledToFit()
         } placeholder: {
-            Color.clear
+            Circle()
+                .fill(RecapPalette.blush)
+                .strokeBorder(RecapPalette.pink, lineWidth: 2.5)
+                .overlay {
+                    Image(systemName: "medal.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .scaleEffect(0.45)
+                        .foregroundStyle(RecapPalette.pink)
+                }
         }
         .accessibilityElement()
         .accessibilityLabel(Text(verbatim: badge.name))
