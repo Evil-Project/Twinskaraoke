@@ -25,6 +25,7 @@ struct RecapDancer: Equatable {
         RecapDancer("neuro-run", 4, 99, 113, 120),
         RecapDancer("neuro-sleep", 2, 109, 63, 960),
         RecapDancer("neuro-pat-evil", 4, 138, 114),
+        RecapDancer("neuro-wink-loop", 10, 114, 118),
         RecapDancer("evil-dance1", 6, 120, 115),
         RecapDancer("evil-dance2", 8, 105, 118),
         RecapDancer("evil-dance3", 8, 98, 113),

@@ -76,7 +76,7 @@ that ID. Completion IDs survive updates and downgrades. Only the currently bundl
 enabled, matching announcement is considered; no missed-release backlog is shown.
 For an ordinary update, leave **Show Update Walkthrough for This Release** off,
 export the disabled `update.json`, replace its source file, then rebuild. The
-bundled 1.1.1 build 42 update is a single New Year's card.
+bundled 1.1.1 build 43 update is a single New Year's card.
 
 For a greeting without release notes, add `"cardOnly" : true` to `update.json`.
 Studio keeps such an update as it is; New Announcement clears the setting and

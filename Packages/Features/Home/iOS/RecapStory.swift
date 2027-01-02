@@ -15,7 +15,7 @@ nonisolated enum RecapSinger: Equatable, Sendable {
 }
 
 nonisolated enum RecapSlide: Equatable, Sendable {
-    case intro, minutes, team, topSong, topFive, hours, streak, bandle, share
+    case intro, minutes, team, topSong, topFive, hours, streak, bandle, badges, share
 }
 
 /// The facts each recap slide shows, worked out from the response by the
@@ -37,6 +37,7 @@ nonisolated struct RecapStory: Equatable, Sendable {
     var slides: [RecapSlide] {
         var slides: [RecapSlide] = [.intro, .minutes, .team, .topSong, .topFive, .hours, .streak]
         if let bandle = recap.bandle, bandle.played > 0, bandle.winsByTry.count == 6 { slides.append(.bandle) }
+        if recap.badges?.isEmpty == false { slides.append(.badges) }
         return slides + [.share]
     }
 

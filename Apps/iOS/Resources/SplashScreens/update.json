@@ -56,6 +56,6 @@
       "typography" : "standard"
     }
   ],
-  "targetBuild" : "42",
+  "targetBuild" : "43",
   "targetVersion" : "1.1.1"
 }

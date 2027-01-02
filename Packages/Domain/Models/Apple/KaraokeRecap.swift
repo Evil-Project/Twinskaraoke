@@ -27,6 +27,8 @@ nonisolated struct KaraokeRecap: Codable, Equatable, Sendable {
     let lastDay: String
     /// Nil for listeners with too few Daily Bandle games.
     let bandle: Bandle?
+    /// Every badge unlocked that year, rarest first. Missing from older answers.
+    let badges: [Badge]?
     /// Nil when the recap can't be shared.
     let shareCode: String?
 
@@ -45,6 +47,15 @@ nonisolated struct KaraokeRecap: Codable, Equatable, Sendable {
         let audioUrl: String?
         let plays: Int
         let minutes: Int
+    }
+
+    nonisolated struct Badge: Codable, Equatable, Sendable {
+        let name: String
+        /// 0 Common, 1 Rare, 2 Epic, 3 Legendary.
+        let rarity: Int
+        /// Nil for hidden badges.
+        let requirement: String?
+        let imageUrl: String?
     }
 
     nonisolated struct Bandle: Codable, Equatable, Sendable {

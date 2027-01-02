@@ -15,7 +15,9 @@ final class RecapStore {
         service: .forApp(isActive: FeatureSwitches.isRecapActive && !AppRuntime.isUITestMode),
         defaults: AppRuntime.isUITestMode ? nil : .standard
     )
-    static let storageKey = "nk.recap.v1"
+    /// A new version announces the recap to everyone again, as for the badges.
+    static let storageKey = "nk.recap.v2"
+    private static let oldStorageKey = "nk.recap.v1"
     /// How long an answer without a recap holds while the app stays open.
     static let retryInterval: TimeInterval = 3600
 
@@ -55,6 +57,7 @@ final class RecapStore {
     init(service: Service, defaults: UserDefaults?) {
         self.service = service
         self.defaults = defaults
+        defaults?.removeObject(forKey: Self.oldStorageKey)
     }
 
     var showsHomeCard: Bool { isUnused(progress.cardYear) }
