@@ -24,6 +24,52 @@ struct RecapStoryTests {
         #expect(recap.shareURL?.absoluteString == "https://neurokaraoke.com/recap/abc123")
     }
 
+    @Test("The badges slide comes before the share card, and only with badges")
+    func badges() throws {
+        let some = #"[{"name":"Hidden","rarity":3,"requirement":null,"imageUrl":null},{"name":"B","rarity":0,"requirement":"Do it","imageUrl":"https://example.org/b"}]"#
+        let recap = try JSONDecoder().decode(KaraokeRecap.self, from: RecapFixtures.json(badges: some))
+        #expect(recap.badges?.first?.requirement == nil && recap.badges?.last?.rarity == 0)
+        #expect(RecapStory(recap: recap).slides.suffix(2) == [.badges, .share])
+        for json in [RecapFixtures.json(), RecapFixtures.json(badges: "[]"), RecapFixtures.json(badges: "null")] {
+            let recap = try JSONDecoder().decode(KaraokeRecap.self, from: json)
+            #expect(!RecapStory(recap: recap).slides.contains(.badges))
+        }
+    }
+
+    @Test("A rarity the app doesn't know isn't named", arguments: [(-1, nil), (0, 1), (3, 4), (4, nil)] as [(Int, Int?)])
+    func rarity(value: Int, stars: Int?) {
+        #expect(KaraokeRecap.Badge(name: "A", rarity: value, requirement: nil, imageUrl: nil).stars == stars)
+    }
+
+    @Test("Badge pictures come from the app's picture host and stay still")
+    func badgePictures() {
+        func picture(_ url: String?) -> URL? {
+            KaraokeRecap.Badge(name: "A", rarity: 0, requirement: nil, imageUrl: url).pictureURL
+        }
+        let path = "/account/some-id/width=400,quality=85,fit=scale-down,anim=false"
+        #expect(picture("https://images.neurokaraoke.com" + path)?.absoluteString == StorageHost.images + path)
+        #expect(picture("https://example.org/b.png")?.absoluteString == "https://example.org/b.png")
+        #expect(picture(nil) == nil)
+    }
+
+    @Test("Every badge fits on the wall without leaving it", arguments: [0, 1, 5, 6, 16, 17, 60])
+    func badgeWall(count: Int) {
+        let wall = RecapBadgeWall(count: count)
+        #expect(wall.places.count == count)
+        for place in wall.places {
+            #expect(place.x >= 23.9 && place.x + wall.size <= 408.1)
+            #expect(place.y >= 253.9 && place.y + wall.size <= 672.1)
+            #expect((1 ... 3).contains(place.part))
+            // Turned, its corners reach a little further, but stay on the card
+            // and above the logo.
+            let angle = abs(place.degrees) * .pi / 180
+            let reach = wall.size * (sin(angle) + cos(angle) - 1) / 2
+            #expect(place.x - reach >= 0 && place.x + wall.size + reach <= 432)
+            #expect(place.y + wall.size + reach <= 684)
+        }
+        #expect(Set(wall.places.map { "\($0.x)|\($0.y)" }).count == count)
+    }
+
     @Test("Only the spaces in an audio link are encoded, and a missing link is skipped")
     func audioLinks() throws {
         let songs = try RecapFixtures.recap().topSongs

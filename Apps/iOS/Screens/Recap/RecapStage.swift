@@ -14,6 +14,14 @@ struct RecapStage: View {
                 if model.slide == .intro || model.arrivedFromIntro {
                     RecapIntroVideo(visit: model.visit, isPlaying: model.slide == .intro && !model.isPaused && !reduceMotion)
                 }
+                if model.slide == .intro {
+                    RecapText(text: String(
+                        localized: "Intro art by \(RecapCredits.introArt)",
+                        comment: "Karaoke Recap. The placeholder is an artist's name."
+                    ), size: 16)
+                        .foregroundStyle(RecapPalette.control)
+                        .recapPlaced(.bottomTrailing, x: 20, y: 22)
+                }
                 slide
                     .id(model.visit)
                     .transition(model.arrivedFromIntro ? .asymmetric(insertion: .opacity, removal: .identity) : .identity)
@@ -43,6 +51,7 @@ struct RecapStage: View {
         case .streak: RecapStreakSlide(story: story)
         case .bandle:
             if let bandle = story.recap.bandle { RecapBandleSlide(bandle: bandle, bestTry: story.bestBandleTry) }
+        case .badges: RecapBadgesSlide(badges: story.recap.badges ?? [], year: story.recap.year)
         case .share: RecapShareSlide(story: story, replay: replay)
         }
     }

@@ -50,6 +50,7 @@ struct RecapShareSlide: View {
                     fact(String(localized: "Longest streak"), String(localized: "\(story.streakDays) days"))
                 }
             }
+            RecapFittedText(text: RecapCredits.line, size: 15).foregroundStyle(RecapPalette.control)
             HStack(spacing: 10) {
                 if let url = recap.shareURL {
                     ShareLink(item: url) {

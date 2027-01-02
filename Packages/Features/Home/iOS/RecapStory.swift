@@ -15,7 +15,7 @@ nonisolated enum RecapSinger: Equatable, Sendable {
 }
 
 nonisolated enum RecapSlide: Equatable, Sendable {
-    case intro, minutes, team, topSong, topFive, hours, streak, bandle, share
+    case intro, minutes, team, topSong, topFive, hours, streak, bandle, badges, share
 }
 
 /// The facts each recap slide shows, worked out from the response by the
@@ -37,6 +37,7 @@ nonisolated struct RecapStory: Equatable, Sendable {
     var slides: [RecapSlide] {
         var slides: [RecapSlide] = [.intro, .minutes, .team, .topSong, .topFive, .hours, .streak]
         if let bandle = recap.bandle, bandle.played > 0, bandle.winsByTry.count == 6 { slides.append(.bandle) }
+        if recap.badges?.isEmpty == false { slides.append(.badges) }
         return slides + [.share]
     }
 
@@ -139,6 +140,22 @@ nonisolated struct RecapStory: Equatable, Sendable {
     private static func firstIndexOfMaximum(_ values: [Double]) -> Int {
         guard let maximum = values.max() else { return 0 }
         return values.firstIndex(of: maximum) ?? 0
+    }
+}
+
+nonisolated extension KaraokeRecap.Badge {
+    /// One to four, or nil for a rarity this version doesn't know, which then
+    /// isn't named.
+    var stars: Int? { (0 ... 3).contains(rarity) ? rarity + 1 : nil }
+
+    /// Follows the app's picture host, for its mirror. The rest of the link
+    /// stays: it asks for a still picture, and some badges are animated.
+    var pictureURL: URL? {
+        guard let imageUrl, var components = URLComponents(string: imageUrl) else { return nil }
+        if components.host == "images.neurokaraoke.com" {
+            components.host = URL(string: StorageHost.images)?.host()
+        }
+        return components.url
     }
 }
 

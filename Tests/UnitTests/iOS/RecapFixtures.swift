@@ -7,7 +7,8 @@ enum RecapFixtures {
         year: Int = 2026,
         artists: String = #"[{"name":"Neuro","minutes":2310},{"name":"Evil","minutes":1828},{"name":"Neuro & Evil","minutes":420}]"#,
         bandle: String = #"{"played":10,"winsByTry":[1,4,2,1,0,0],"bestStreak":5,"future":true}"#,
-        avatar: String = "null"
+        avatar: String = "null",
+        badges: String? = nil
     ) -> Data {
         Data("""
             {"username":"listener","avatarUrl":\(avatar),"year":\(year),"minutesListened":4812,"plays":1386,
@@ -19,7 +20,7 @@ enum RecapFixtures {
              "hourlyMinutes":[433,289,192,96,48,29,29,48,72,96,96,120,144,144,154,173,192,241,269,308,337,337,457,505],
              "streakStart":"2026-08-30","streakEnd":"2026-09-02",
              "activeDays":["2026-08-30","2026-08-31","2026-09-01","2026-09-02"],"daySingers":"NEBO","lastDay":"2026-12-30",
-             "bandle":\(bandle),"shareCode":"abc123","videoPath":null,"somethingNew":[1,2]}
+             "bandle":\(bandle),\(badges.map { "\"badges\":\($0)," } ?? "")"shareCode":"abc123","videoPath":null,"somethingNew":[1,2]}
             """.utf8)
     }
 

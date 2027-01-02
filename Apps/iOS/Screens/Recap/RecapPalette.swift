@@ -23,6 +23,7 @@ enum RecapPalette {
     static let window = Color(recapHex: 0xFFB3CB)
     static let ledge = Color(recapHex: 0xD6BCF0)
     static let rose = Color(recapHex: 0xF79ABB)
+    static let star = Color(recapHex: 0xE8A400)
     static let missed = Color(recapHex: 0xD0B4EE)
     static let emptyDay = Color(recapHex: 0xF3DDD9)
     static let podiumNeuro = Color(recapHex: 0xFFF6E9)
