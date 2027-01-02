@@ -46,6 +46,7 @@
 /Packages/Core/Configuration/Apple/FeatureSwitches.swift        @MagnetTileMan
 /Packages/Data/Apple/KaraokeAPIClient+Recap.swift               @MagnetTileMan
 /Packages/Domain/Models/Apple/KaraokeRecap.swift                @MagnetTileMan
+/Packages/Domain/Models/Apple/KaraokeSiteRecap.swift            @MagnetTileMan
 /Packages/Features/Home/iOS/Recap*.swift                        @MagnetTileMan
 /Tests/UnitTests/iOS/Recap*.swift                               @MagnetTileMan
 
